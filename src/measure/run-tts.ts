@@ -8,7 +8,7 @@ import type { Prompt } from '../datasets/prompts.ts'
 import type { ReferenceVoice } from '../make/references.ts'
 import { AudioCppTts } from '../engines/audiocpp.ts'
 import { speechVoiceFile } from '../engines/speech-voice.ts'
-import { REFERENCE_VOICE, speechWorkerArgs } from '../engines/worker.ts'
+import { REFERENCE_VOICE, speechWorkerCommand } from '../engines/worker.ts'
 import { WorkerTts } from '../engines/worker-tts.ts'
 import type { Synthesis, TtsEngine } from '../engines/tts-engine.ts'
 import { gpuBackend, machineInfo, platformKey, torchDevice } from '../core/platform.ts'
@@ -90,7 +90,7 @@ async function prepareTts(model: TtsModel, { seed, design, reference, durationSc
     const voiceFile = reference === null ? null : await speechVoiceFile({ executable, version: runtimeTag(runtime) }, modelGguf, reference)
     const { files: [gguf], remove } = await filesFor(model, setup)
     const engine = new WorkerTts(
-      { name: model.id, executable, args: speechWorkerArgs(gguf!, device, voiceFile?.file ?? null) },
+      speechWorkerCommand(model.id, executable, gguf!, device, voiceFile?.file ?? null),
       { voice: voiceFile === null ? null : REFERENCE_VOICE, seed, options: stepsOption(model.steps) }
     )
     return { engine, runtime, loadOptions: { ...(voiceFile === null ? {} : { voice: 'voice file made on the CPU' }), ...options }, transcript: voiceFile?.transcript ?? null, remove }

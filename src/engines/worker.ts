@@ -12,6 +12,13 @@ import { logsDir } from '../core/paths.ts'
 const READY_SECONDS = 180
 
 /**
+ * The slowest reading of a model file the bench waits for, since a worker reads its whole file before `ready`: a hard
+ * disk read Drama 3's Q4_K file of 20.8 GB at 114 to 124 MB/s, its worker ready after 174.5 s, where the file did not
+ * fit in the file cache beside the worker's 15 GiB (an RTX 2080's machine with 32 GB, 2026-11-30).
+ */
+const MODEL_READ_BYTES_PER_SECOND = 50_000_000
+
+/**
  * The versions of speech.cpp's worker protocol the bench speaks, which a worker raises when its callers must change.
  * Protocol 4 (speech.cpp 0.10.0 on) only renamed Haas-ASR's options words, words_alpha and words_guard to keywords,
  * keywords_alpha and keywords_guard, which the bench never sends, so it speaks the two alike: the adapters keep
@@ -81,6 +88,16 @@ export const REFERENCE_VOICE = 'reference'
  */
 export function speechWorkerArgs(model: string, device: string, voiceFile: string | null): string[] {
   return ['worker', model, '--device', device, '--no-warmup', ...(voiceFile === null ? [] : ['--add-voice', `${REFERENCE_VOICE}=${voiceFile}`])]
+}
+
+/** How long speech.cpp's worker may take to become ready on a model file of `bytes`. */
+export function speechWorkerReadySeconds(bytes: number): number {
+  return Math.max(READY_SECONDS, Math.ceil(bytes / MODEL_READ_BYTES_PER_SECOND))
+}
+
+/** The command of speech.cpp's `speech worker` for a run, given the time to read its model file. */
+export function speechWorkerCommand(name: string, executable: string, model: string, device: string, voiceFile: string | null): WorkerCommand {
+  return { name, executable, args: speechWorkerArgs(model, device, voiceFile), readySeconds: speechWorkerReadySeconds(fs.statSync(model).size) }
 }
 
 /**

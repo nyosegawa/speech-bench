@@ -9,7 +9,7 @@ import { CrispAsr } from '../engines/crispasr.ts'
 import type { AsrEngine } from '../engines/engine.ts'
 import { LlamaServerAsr } from '../engines/llama-server.ts'
 import { NEMO_SPEECH_LOAD_OPTIONS, NEMO_SPEECH_SALM_LOAD_OPTIONS, nemoSpeechDevice, NemoSpeechAsr, NemoSpeechSalmAsr } from '../engines/nemo-speech.ts'
-import { speechWorkerArgs } from '../engines/worker.ts'
+import { speechWorkerCommand } from '../engines/worker.ts'
 import { WorkerAsr } from '../engines/worker-asr.ts'
 import { VoiceDetector } from '../engines/voice-activity.ts'
 import { gpuDevice, machineInfo, platformKey, torchDevice } from '../core/platform.ts'
@@ -150,7 +150,7 @@ export async function prepareAsr(model: AsrModel, files: readonly string[], setu
   if (!gguf || files.length !== 1) throw new Error(`${model.id} is one GGUF file in ${model.runtime}`)
   if (model.runtime === 'speech.cpp') {
     const { executable, runtime } = await ensureSpeechCpp(setup.speechCpp)
-    return { engine: new WorkerAsr({ name: model.id, executable, args: speechWorkerArgs(gguf, device, null) }, model), runtime, loadOptions: options }
+    return { engine: new WorkerAsr(speechWorkerCommand(model.id, executable, gguf, device, null), model), runtime, loadOptions: options }
   }
   if (model.runtime === 'nemo-speech.cpp') {
     const engine = new NemoSpeechAsr(await ensureRuntime(NEMO_SPEECH_CPP), model, gguf, nemoSpeechDevice(device))

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ttsModel, ttsVoiceFor } from '../src/catalog/models.ts'
 import { audioCppConfig } from '../src/engines/audiocpp.ts'
 import type { Synthesis } from '../src/engines/tts-engine.ts'
-import { decodeChunk, parseWorkerLine, speechWorkerArgs } from '../src/engines/worker.ts'
+import { decodeChunk, parseWorkerLine, speechWorkerArgs, speechWorkerReadySeconds } from '../src/engines/worker.ts'
 import { WorkerTts, type WorkerRequests } from '../src/engines/worker-tts.ts'
 
 describe('the worker protocol', () => {
@@ -130,6 +130,13 @@ describe('speechWorkerArgs', () => {
 
   it('adds the reference voice that every request names', () => {
     expect(speechWorkerArgs('/m/irodori-tts.gguf', 'Vulkan0', '/v/voice.gguf').slice(5)).toEqual(['--add-voice', 'reference=/v/voice.gguf'])
+  })
+})
+
+describe('speechWorkerReadySeconds', () => {
+  it('waits longer for a worker whose model file takes longer to read, as the worker reads it whole before it is ready', () => {
+    // Drama 3's Q4_K file, which a hard disk read in 168 s, against a Qwen3-TTS file of 1.2 GB.
+    expect(speechWorkerReadySeconds(20_787_264_352)).toBeGreaterThan(speechWorkerReadySeconds(1_208_000_000))
   })
 })
 
