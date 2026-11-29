@@ -1,7 +1,7 @@
-// A worker that speaks speech.cpp's worker protocol 3 for the tests. It reports the protocol and the sample rate its
-// environment sets, and answers a synthesis with progress and then, 0.1 s later, chunks of one sample each: the
-// length of the text, the length of the voice, the seed and the steps it was sent, or -1 for one it was not. Some
-// texts make it break the protocol as a defective worker would.
+// A worker that speaks speech.cpp's worker protocol for the tests. It reports the protocol and the sample rate its
+// environment sets, protocol 3 where it sets none, and answers a synthesis with progress and then, 0.1 s later, chunks
+// of one sample each: the length of the text, the length of the voice, the seed and the steps it was sent, or -1 for
+// one it was not. Some texts make it break the protocol as a defective worker would.
 import readline from 'node:readline'
 
 const send = (message) => console.log(JSON.stringify(message))

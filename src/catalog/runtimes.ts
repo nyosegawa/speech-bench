@@ -123,6 +123,13 @@ export const SPEECH_CPP: RuntimeSpec = speechCppSpec('0.8.8', {
  */
 export const SPEECH_CPP_RELEASES: readonly RuntimeSpec[] = [
   SPEECH_CPP,
+  // 0.11.3 keeps the activations of language models' FFN down projections in float32's range, which on Vulkan moves
+  // those products off NVIDIA's cooperative matrix 2 kernels.
+  speechCppSpec('0.11.3', {
+    'darwin-arm64': '0131a19b33324603c30598125fa09a9e3a30ad3db3930575a87f075dccee7c4d',
+    'win32-x64': 'a62eb1f137626fca98c50a9d44129363299149776732e65b2631c66814e1f865',
+    'linux-x64': '29f52d271c2f475e98b38679aebc03d493394912bbd09f24b9d49818ab6cee81'
+  }),
   // 0.9.2 reads Nemotron 3.5 Transcribe's files, as 0.9.1 was the first release to.
   speechCppSpec('0.9.2', {
     'darwin-arm64': '6a5bd43efb073a2ac0276df4c6673bc77093f463b3514fcc8288250fc1c7d487',

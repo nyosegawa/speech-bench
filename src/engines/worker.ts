@@ -11,8 +11,13 @@ import { logsDir } from '../core/paths.ts'
  */
 const READY_SECONDS = 180
 
-/** The version of speech.cpp's worker protocol the bench speaks, which a worker raises when its callers must change. */
-const WORKER_PROTOCOL = 3
+/**
+ * The versions of speech.cpp's worker protocol the bench speaks, which a worker raises when its callers must change.
+ * Protocol 4 (speech.cpp 0.10.0 on) only renamed Haas-ASR's options words, words_alpha and words_guard to keywords,
+ * keywords_alpha and keywords_guard, which the bench never sends, so it speaks the two alike: the adapters keep
+ * protocol 3, and the releases of speech.cpp before 0.10.0 still run.
+ */
+const WORKER_PROTOCOLS: readonly unknown[] = [3, 4]
 
 /** A protocol message of the worker. Its stdout carries JSON objects alone, so any other line is the worker's defect. */
 export function parseWorkerLine(line: string): Record<string, unknown> {
@@ -43,15 +48,15 @@ function describeError(error: unknown): string {
 
 /** The model information of a `ready` message, which must be of the protocol the bench speaks. */
 function readyModel(ready: Record<string, unknown>): Record<string, unknown> {
-  if (ready.protocol !== WORKER_PROTOCOL) throw new Error(`the worker speaks protocol ${JSON.stringify(ready.protocol)}, and the bench speaks protocol ${WORKER_PROTOCOL}`)
+  if (!WORKER_PROTOCOLS.includes(ready.protocol)) throw new Error(`the worker speaks protocol ${JSON.stringify(ready.protocol)}, and the bench speaks protocols ${WORKER_PROTOCOLS.join(' and ')}`)
   const model = ready.model
   if (typeof model !== 'object' || model === null || Array.isArray(model)) throw new Error('the worker\'s ready gives no model information')
   return model as Record<string, unknown>
 }
 
 /**
- * The messages that answer a request and name it by its id. Protocol 3 may gain messages without being raised,
- * so a message of another type is passed over.
+ * The messages that answer a request and name it by its id. A protocol may gain messages without being raised, so a
+ * message of another type is passed over.
  */
 const ANSWERS = new Set(['chunk', 'progress', 'end', 'error', 'cancelled'])
 
@@ -96,7 +101,7 @@ interface Pending {
 }
 
 /**
- * A process that speaks speech.cpp's worker protocol 3 over JSON Lines, one JSON object per line and nothing else on
+ * A process that speaks speech.cpp's worker protocol 3 or 4 over JSON Lines, one JSON object per line and nothing else on
  * stdout: `ready` with the protocol and the model's information once it is loaded, or `fatal`; then for each request
  * the answers that name it by its id, `progress` among them, and one terminal message, `end`, `error` or `cancelled`.
  * speech.cpp's `speech worker` speaks it, and so does any adapter written for a runtime that does not. A line that

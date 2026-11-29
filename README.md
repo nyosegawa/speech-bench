@@ -192,7 +192,7 @@ the ids of the speech.cpp entries end in `-speech.cpp`. speech.cpp's Qwen3-ASR w
 prompt, with its system turn, where llama.cpp's has none and other audio tokens, so that a run of each on one set
 shows what that changes. Both are told the language the same way, as the start of the answer. The NeMo models in
 speech.cpp only check the language they are sent, and parakeet-tdt-0.6b-v3 finds it itself there as in CrispASR.
-speech.cpp's worker is reached through its worker protocol 3 (docs/adr/0008): an utterance goes as chunks of the
+speech.cpp's worker is reached through its worker protocol 3 or 4 (docs/adr/0008): an utterance goes as chunks of the
 16-bit samples the servers are sent as a WAVE file, then a request for its text, and the wait runs from the first
 chunk to the text. ReazonSpeech NeMo v2 decodes with its checkpoint's beam search, and
 `reazonspeech-nemo-v2-greedy-speech.cpp` asks every request for greedy decoding, which speech.cpp v0.8.0 and later
@@ -323,7 +323,7 @@ the next seed. A seed does not keep the voice:
 Irodori-TTS follows the sentence more than the seed. `--designs` describes the voice in words instead, with the
 descriptions of the voices in `prompts/voices-<locale>.json` (Irodori-TTS's `instruction`), one run for each.
 
-Runtimes run as a process, speech.cpp's worker among them, are reached through speech.cpp's worker protocol 3
+Runtimes run as a process, speech.cpp's worker among them, are reached through speech.cpp's worker protocol 3 or 4
 (docs/adr/0008): JSON lines, a request per line, the speech streamed back in base64 16-bit chunks. A worker of
 another protocol, or one that answers a request it was not sent or answers one twice, stops the run. Irodori-TTS
 v4.1 and v4 Large in speech.cpp have no voice of their own and need `--reference`, and so does Fish Audio Drama 3
@@ -540,7 +540,7 @@ Every download is pinned by URL and sha256; a Hugging Face file by repository, r
 | Qwen3-ASR 1.7B and 0.6B in llama.cpp | ggml-org Q8_0, each with its audio projector |
 | parakeet-tdt-0.6b-v3, parakeet-tdt_ctc-0.6b-ja, ReazonSpeech NeMo v2 in CrispASR | cstr Q8_0 |
 | FLEURS | google/fleurs at revision 70bb2e84: ja-JP, en-US, fr-FR, de-DE, hi-IN, id-ID, it-IT, ko-KR, pt-BR and es-419 (it has no Spanish of Spain) |
-| speech.cpp | v0.8.8, its one executable `speech`, whose worker runs the synthesis and recognition models and whose `speech voice` makes voice files; v0.9.2, v0.8.4 and v0.8.2 too, which a plan or `SPEECH_BENCH_SPEECH_CPP=v0.9.2` names; on Linux their Vulkan builds |
+| speech.cpp | v0.8.8, its one executable `speech`, whose worker runs the synthesis and recognition models and whose `speech voice` makes voice files; v0.11.3, v0.9.2, v0.8.4 and v0.8.2 too, which a plan or `SPEECH_BENCH_SPEECH_CPP=v0.11.3` names; on Linux their Vulkan builds |
 | Qwen3-ASR 1.7B and 0.6B in speech.cpp | sakasegawa/Qwen3-ASR-1.7B-GGUF and sakasegawa/Qwen3-ASR-0.6B-GGUF, one Q8_0 file each with the audio encoder inside, the layout speech.cpp v0.7.0 reads |
 | parakeet-tdt-0.6b-v3, parakeet-tdt_ctc-0.6b-ja, ReazonSpeech NeMo v2 in speech.cpp | sakasegawa/parakeet-tdt-0.6b-v3-GGUF, sakasegawa/parakeet-tdt_ctc-0.6b-ja-GGUF and sakasegawa/reazonspeech-nemo-v2-GGUF, one F16 file each, the layout speech.cpp v0.7.0 reads |
 | Qwen3-TTS 0.6B and 1.7B CustomVoice | sakasegawa/Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF and sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF, one Q8_0 file each with the F16 codec inside, the layout speech.cpp v0.7.0 reads |
@@ -574,7 +574,7 @@ Every download is pinned by URL and sha256; a Hugging Face file by repository, r
 
 `SPEECH_BENCH_SPEECH_CPP` names a build of speech.cpp whose `speech` every run then starts in place of the pinned
 release's, to measure a release candidate before it is released: a local build, or a build of speech.cpp's CI.
-The build must speak worker protocol 3, as speech.cpp v0.8.0 and later do.
+The build must speak worker protocol 3 or 4, as speech.cpp v0.8.0 and later do.
 
 A local build is named by its CMake build directory (`cmake -B build`, then `cmake --build build --config Release`)
 (docs/adr/0019). The bench refuses a directory that is not a Release build of speech.cpp, and a source with changes
