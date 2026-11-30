@@ -87,6 +87,12 @@ describe('WorkerTts', () => {
     })
   })
 
+  it('runs a worker of protocol 4, as speech.cpp 0.10.0 and later speak', async () => {
+    await withWorker(fakeWorker({}, '4'), async (worker) => {
+      expect(values(await worker.synthesize('はい。', 'ja-JP', null))).toEqual([3, 'reference'.length, -1, -1])
+    })
+  })
+
   it('refuses a worker that speaks another protocol', async () => {
     const worker = fakeWorker({}, '1')
     try {

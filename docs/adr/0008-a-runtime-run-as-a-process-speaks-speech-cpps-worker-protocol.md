@@ -1,7 +1,9 @@
 # A runtime run as a process speaks speech.cpp's worker protocol
 
 A runtime that runs as a process of its own, for synthesis or for recognition, is reached through one protocol:
-speech.cpp's worker protocol 3 (speech.cpp v0.8.0 on), JSON Lines on stdin and stdout with nothing else on stdout. The
+speech.cpp's worker protocol 3 (speech.cpp v0.8.0 on) or 4 (v0.10.0 on), JSON Lines on stdin and stdout with nothing
+else on stdout. Protocol 4 only renamed Haas-ASR's options `words`, `words_alpha` and `words_guard` to `keywords`,
+`keywords_alpha` and `keywords_guard`, which the bench never sends, so the bench speaks the two alike. The
 worker answers `ready` once, with the protocol's version and the model's information, or `fatal` when it cannot start.
 A synthesis request is `synthesize` with `id`, `text`, `voice`, `language` as a BCP 47 tag and the run's options as
 members: `seed`, the run's seed for the first request and the next one for each later request, and `steps` when the
@@ -42,7 +44,7 @@ the run: a line that is not a JSON object, an answer without the id of a request
 has had its terminal message or was never sent, a chunk out of its order, an `end` of a synthesis whose samples or
 seed are not what was sent, a `chunk` for a recognition, an `end` of a
 recognition without a text or with a stop a recognition does not have, and a `cancelled` the bench did not ask for.
-A type of message the bench does not know is passed over, since protocol 3 may gain messages without being raised.
+A type of message the bench does not know is passed over, since a protocol may gain messages without being raised.
 
 ## Rejected
 
@@ -50,6 +52,8 @@ A type of message the bench does not know is passed over, since protocol 3 may g
   the bench that drives Python, and the port and the original would be timed through different code.
 - **A protocol of the bench's own.** speech.cpp's worker protocol is already what the ported models speak,
   and what an application runs them with.
+- **Protocol 4 alone.** The adapters and the releases of speech.cpp before 0.10.0 speak protocol 3, and nothing the
+  bench sends or reads differs between the two.
 - **Skipping a line the bench cannot place.** A worker that answers a request the bench is not waiting for has
   lost track of its requests, and a run that went on would time and keep speech it cannot vouch for.
 - **Keeping qwen3-tts-ggml v0.1.1 beside speech.cpp.** speech.cpp v0.3.0 runs the same Qwen3-TTS, gives the
