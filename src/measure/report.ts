@@ -7,6 +7,8 @@ import { isDropped, type AsrRunRecord, type AudioPreparation, type HeardUtteranc
 import { countHeardErrors, heardAsSaid } from './heard.ts'
 import { chunkGaps, leastAudioInHand } from './streaming.ts'
 import { countErrors, type ErrorCount } from './scoring.ts'
+import { readJacer, type JacerRates, type JacerScore } from './jacer.ts'
+import { ASR_JA_BENCH_SET } from '../datasets/asr-ja-bench.ts'
 
 /** What one speech recognition result file adds up to. */
 export interface AsrSummary {
@@ -25,6 +27,8 @@ export interface AsrSummary {
   latencySeconds: Percentiles
   /** RTFx: the summed audio duration over the summed transcription time, larger being faster. */
   inverseRealTimeFactor: number
+  /** The jacer scores of a run over asr-ja-bench, or null for another set or one not scored yet. */
+  jacer: JacerScore | null
 }
 
 /** What one speech synthesis result file adds up to. */
@@ -124,7 +128,8 @@ export function summarize(file: ResultFile, spellingsOf: (locale: string) => Spe
       ...accepted(heard, run.set.locale, spellingsOf),
       empty: heard.filter((record) => record.text.trim() === '').length,
       latencySeconds: percentiles(heard.map((record) => record.seconds)),
-      inverseRealTimeFactor: sum(heard, (record) => record.audioSeconds) / sum(heard, (record) => record.seconds)
+      inverseRealTimeFactor: sum(heard, (record) => record.audioSeconds) / sum(heard, (record) => record.seconds),
+      jacer: null
     }
   }
   const { run, sentences } = file
@@ -154,7 +159,10 @@ export function summarize(file: ResultFile, spellingsOf: (locale: string) => Spe
 
 export function readSummaries(files: readonly string[]): Summary[] {
   const spellingsOf = spellingsReader()
-  return files.map((file) => summarize(readResultFile(file), spellingsOf))
+  return files.map((file) => {
+    const summary = summarize(readResultFile(file), spellingsOf)
+    return 'utterances' in summary && summary.run.set.name === ASR_JA_BENCH_SET ? { ...summary, jacer: readJacer(file) } : summary
+  })
 }
 
 
@@ -260,14 +268,20 @@ const acceptedCell = (row: AsrSummary): string =>
 function asrTable(rows: readonly AsrSummary[]): string[] {
   const byCharacter = scoredByCharacter(rows[0]!.run.set.locale)
   const metric = byCharacter ? 'CER' : 'WER'
+  // asr-ja-bench's rates are jacer's, weighted over its subsets by their hours; its sentences carry no accepted spellings.
+  const benchmark = rows.every(({ run }) => run.set.name === ASR_JA_BENCH_SET)
+  const jacerCell = (key: keyof JacerRates) => (row: AsrSummary): string => (row.jacer ? percent(row.jacer.weighted[key]) : 'not scored; run node src/cli.ts jacer')
   return table<AsrSummary>(rows, [
     ['Model', (row) => row.run.model.label],
     ['GPU, system', machineOf],
     ['Runtime', runtimeOf],
     ['N', (row) => row.utterances],
     ['Dropped by VAD', (row) => row.dropped],
-    [metric, (row) => percent(row.errorRate)],
-    ...(byCharacter ? [['CER, accepted spellings', acceptedCell] as [string, (row: AsrSummary) => string]] : []),
+    ...(benchmark
+      ? ([['CER strict (jacer)', jacerCell('cer_strict')], ['CER flex', jacerCell('cer_flex')], ['CER kana', jacerCell('cer_kana')]] as Array<[string, (row: AsrSummary) => string]>)
+      : []),
+    [benchmark ? 'CER (the bench\'s own)' : metric, (row) => percent(row.errorRate)],
+    ...(byCharacter && !benchmark ? [['CER, accepted spellings', acceptedCell] as [string, (row: AsrSummary) => string]] : []),
     ['Empty', (row) => row.empty],
     ...percentileColumns<AsrSummary>('', (row) => row.latencySeconds),
     ['RTFx', (row) => row.inverseRealTimeFactor.toFixed(1)],

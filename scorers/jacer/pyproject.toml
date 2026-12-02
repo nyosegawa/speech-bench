@@ -1,0 +1,15 @@
+[project]
+name = "speech-bench-jacer"
+version = "0"
+description = "jacer, the Japanese character error rate of asr-ja-bench's published results, pinned for speech-bench's scoring of that set"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  # jacer 1.2.0 (metrics v1.2), which pins the dictionaries and tables its readings come from; its scores move with them.
+  "jacer @ git+https://github.com/third-intelligence/jacer@b861959fe0a8f67f47c848d19c1a9cb8a32e1c2e",
+]
+
+[tool.uv]
+# The lock file is made and run with uv 0.11; older releases are not checked against it.
+required-version = ">=0.11"
+package = false
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'", "sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'win32' and platform_machine == 'AMD64'"]

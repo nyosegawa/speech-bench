@@ -6,6 +6,8 @@ import { analyzeRun } from '../analysis/run-analysis.ts'
 import { SpeakerEmbedder } from '../engines/speaker-embedding.ts'
 import { fleursLocales, fleursTestSet } from '../datasets/fleurs.ts'
 import { commonVoiceLocales, commonVoiceTestSet } from '../datasets/common-voice.ts'
+import { asrJaBenchSet } from '../datasets/asr-ja-bench.ts'
+import { isAsrJaBenchRun, scoreWithJacer } from '../measure/jacer.ts'
 import type { UtteranceSet } from '../datasets/item.ts'
 import { recordingSet } from '../datasets/recordings.ts'
 import { loadDesigns } from '../make/recipes.ts'
@@ -63,6 +65,14 @@ export function runFilesOf(named: readonly string[], campaign: string | undefine
   return readCampaign(campaign).runs.map(runFile)
 }
 
+/** Scores runs over asr-ja-bench with jacer again, or those made before the bench scored them as they ended. */
+export function jacer(args: string[]): void {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { campaign: { type: 'string' } } })
+  const files = runFilesOf(positionals, values.campaign).filter(isAsrJaBenchRun)
+  scoreWithJacer(files)
+  console.log(`scored ${files.length} run${files.length === 1 ? '' : 's'} over asr-ja-bench with jacer`)
+}
+
 /** Analyzes the speech of synthesis runs made before a run was analyzed as it ended, or made again after a change. */
 export async function analyze(args: string[]): Promise<void> {
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { campaign: { type: 'string' } } })
@@ -84,7 +94,7 @@ export async function asr(args: string[]): Promise<void> {
       set: { type: 'string', default: 'fleurs' },
       count: { type: 'string' },
       speaker: { type: 'string' },
-      edges: { type: 'string', default: 'voice' },
+      edges: { type: 'string' },
       margin: { type: 'string' },
       'trailing-silence': { type: 'string' },
       campaign: { type: 'string' },
@@ -97,7 +107,9 @@ export async function asr(args: string[]): Promise<void> {
   if (!locale || !isLanguageTag(locale)) throw new Error('--locale is a BCP 47 tag such as ja-JP or en-US')
   if (!values.models) throw new Error('--models names one or more models, separated by commas')
   const models = modelsNamed(values.models, asrModel, values['model-file'], values['model-sha256'])
-  const audio = audioPreparation(values.edges, values.margin, values['trailing-silence'])
+  // asr-ja-bench's published rates hear each utterance as rebuilt, with nothing trimmed or added; the other sets are
+  // trimmed to the voice by default.
+  const audio = audioPreparation(values.edges ?? (values.set === 'asr-ja-bench' ? 'as-recorded' : 'voice'), values.margin, values['trailing-silence'])
   let set: UtteranceSet
   if (values.set === 'fleurs') {
     if (values.speaker !== undefined) throw new Error('--speaker goes with --set recordings')
@@ -109,12 +121,16 @@ export async function asr(args: string[]): Promise<void> {
     const count = Number(values.count ?? 100)
     if (!Number.isInteger(count) || count < 1) throw new Error('--count is a whole number of utterances')
     set = await commonVoiceTestSet(locale, count)
+  } else if (values.set === 'asr-ja-bench') {
+    if (values.count !== undefined || values.speaker !== undefined) throw new Error('--set asr-ja-bench is measured whole, without --count or --speaker')
+    if (locale !== 'ja-JP') throw new Error('asr-ja-bench is Japanese; give --locale ja-JP')
+    set = await asrJaBenchSet()
   } else if (values.set === 'recordings') {
     if (values.count !== undefined) throw new Error('--count goes with --set fleurs; a speaker\'s recordings are measured whole')
     if (!values.speaker) throw new Error('--set recordings needs --speaker, the name the recordings were made under')
     set = recordingSet({ locale, speaker: values.speaker })
   } else {
-    throw new Error(`--set is fleurs (pinned for ${fleursLocales().join(', ')}), common-voice (${commonVoiceLocales().join(', ')}) or recordings`)
+    throw new Error(`--set is fleurs (pinned for ${fleursLocales().join(', ')}), common-voice (${commonVoiceLocales().join(', ')}), asr-ja-bench (ja-JP) or recordings`)
   }
   const files: string[] = []
   for (const model of models) {
@@ -123,6 +139,7 @@ export async function asr(args: string[]): Promise<void> {
     if (values.campaign !== undefined) joinCampaign(values.campaign, runIdOf(file))
     files.push(file)
   }
+  if (values.set === 'asr-ja-bench') scoreWithJacer(files)
   console.log(formatReport(readSummaries(files)))
   console.log(`\n${files.join('\n')}`)
 }

@@ -1,5 +1,5 @@
 import { convertedFiles, type CheckpointFolder, type ConvertedFile, type Converter } from './convert.ts'
-import { OFFICIAL_ASR_MODELS } from './official-asr.ts'
+import { NEMOTRON_STREAMING_LANGUAGES, OFFICIAL_ASR_MODELS } from './official-asr.ts'
 import { NEMO_SPEECH_CPP_SALM } from './runtimes.ts'
 import type { ModelFile } from './model-file.ts'
 import type { PinnedFile } from './store.ts'
@@ -338,6 +338,78 @@ export const ASR_MODELS: readonly AsrModel[] = [
     languages: ['ja'],
     languageHint: 'none',
     license: 'Apache-2.0'
+  },
+  // The Q8_0 files speech.cpp's catalog fetches by each model's name, which its pages give the rates of: the FastConformer
+  // models, DeNA's dialogue fine-tunes and Nemotron 3.5 ASR Streaming, at the chunk its file streams in by default.
+  {
+    id: 'reazonspeech-nemo-v2-speech.cpp-q8_0',
+    label: 'ReazonSpeech NeMo v2, speech.cpp Q8_0',
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model('sakasegawa/reazonspeech-nemo-v2-GGUF', 'ed04d9ee2cd156414982a7c0f6123c6fd1093904', 'reazonspeech-nemo-619M-v2-Q8_0.gguf', 660_910_656, '944411cb740938f858c939aa1d42f7eb4bb884fc350d9daae8b7e724853e54a3')],
+    languages: ['ja'],
+    languageHint: 'none',
+    license: 'Apache-2.0'
+  },
+  {
+    id: 'parakeet-tdt_ctc-0.6b-ja-speech.cpp-q8_0',
+    label: 'parakeet-tdt_ctc-0.6b-ja, speech.cpp Q8_0',
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model('sakasegawa/parakeet-tdt_ctc-0.6b-ja-GGUF', 'f7cb5387e1e76385456b7a792054565ecf177417', 'parakeet-tdt_ctc-0.6B-ja-Q8_0.gguf', 661_012_416, '6ff90c5240f0778dfb44816916eb3c8e634645e120170d6ae43c0f50a11d79d0')],
+    languages: ['ja'],
+    languageHint: 'none',
+    license: 'CC-BY-4.0'
+  },
+  {
+    id: 'haas-ja-v1.0-speech.cpp',
+    label: 'Haas-ja-v1.0, speech.cpp Q8_0',
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model('sakasegawa/Haas-ja-v1.0-GGUF', '6b965d5007ba780585de51549d57a8c1c0d67c7e', 'Haas-616M-ja-v1.0-Q8_0.gguf', 656_381_472, 'cd5f60b2f1c411404b83fca4a65e3ce30a26d9e951b6a346529e65f22758afeb')],
+    languages: ['ja'],
+    languageHint: 'none',
+    license: 'Apache-2.0'
+  },
+  {
+    id: 'parakeet-tdt_ctc-0.6b-ja-dialogue-speech.cpp',
+    label: 'parakeet-tdt_ctc-0.6b-ja-dialogue, speech.cpp Q8_0',
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model('sakasegawa/parakeet-tdt_ctc-0.6b-ja-dialogue-GGUF', '026fc899a018897d8968432cd031fc72a45a028a', 'parakeet-tdt_ctc-0.6B-ja-dialogue-Q8_0.gguf', 661_012_608, 'd0239343a9148010e54e55e24b703395a356a06d50980494b3f2d15ac26d3ab3')],
+    languages: ['ja'],
+    languageHint: 'none',
+    license: 'CC-BY-4.0'
+  },
+  {
+    id: 'haas-ja-v1.0-dialogue-speech.cpp',
+    label: 'Haas-ja-v1.0-dialogue, speech.cpp Q8_0',
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model('sakasegawa/Haas-ja-v1.0-dialogue-GGUF', '298ec26bf4276d3f53170b613b8d4016d398c097', 'Haas-616M-ja-dialogue-v1.0-Q8_0.gguf', 656_381_472, '6869ab9ecabf62709041282ddf4602531e16462f5377bb9ece1f5e01de4a0cdf')],
+    languages: ['ja'],
+    languageHint: 'none',
+    license: 'Apache-2.0'
+  },
+  {
+    id: 'nemotron-3.5-asr-streaming-0.6b-speech.cpp',
+    label: 'Nemotron 3.5 ASR Streaming 0.6B, speech.cpp Q8_0, 1,120 ms chunks',
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model('sakasegawa/nemotron-3.5-asr-streaming-0.6b-GGUF', 'fba60ac02d9d420f14b651516dab2eeb63100cf4', 'nemotron-3.5-asr-streaming-0.6B-Q8_0.gguf', 680_722_912, '31e92a211b3e7a2f13f050008472e756f15985fb2285adf6515b5d8b5c72a389')],
+    languages: NEMOTRON_STREAMING_LANGUAGES,
+    languageHint: 'optional',
+    license: 'OpenMDW-1.1'
+  },
+  {
+    id: 'nemotron-3.5-asr-streaming-0.6b-ja-dialogue-speech.cpp',
+    label: 'Nemotron 3.5 ASR Streaming 0.6B ja dialogue, speech.cpp Q8_0, 560 ms chunks',
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model('sakasegawa/nemotron-3.5-asr-streaming-0.6b-ja-dialogue-GGUF', '8c4b11da2b03f4fd84f9c0a0e5eacc8c8dc0c5f1', 'nemotron-3.5-asr-streaming-0.6B-ja-dialogue-Q8_0.gguf', 680_722_272, 'af6c77031f1ae5d8e46a931bf5b5df1c6cf933a514316d55e40e10d3ec10c587')],
+    languages: ['ja'],
+    languageHint: 'optional',
+    license: 'OpenMDW-1.1'
   },
   {
     id: 'parakeet-tdt-0.6b-v3-nemo-speech.cpp',

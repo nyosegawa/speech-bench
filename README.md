@@ -107,6 +107,7 @@ folder `SPEECH_BENCH_DATA` names.
   datasets/    FLEURS transcriptions and audio archives, and the copy of Common Voice 8.0
   fleurs/      the FLEURS recordings unpacked for measuring
   common-voice/ the Common Voice clips decoded to 16 kHz WAVE for measuring
+  asr-ja-bench/ asr-ja-bench v1.1 as its rebuild.py rebuilds it, by revision, and its FLAC decoded to WAVE in wav/
   spellings/   the work directories of annotating accepted spellings
   huggingface/ the annotations of Common Voice as they are uploaded to Hugging Face
   runtimes/    llama.cpp, CrispASR, speech.cpp, NeMo-Speech.cpp and audio.cpp releases, speech.cpp's CI builds by run, and
@@ -130,6 +131,15 @@ it is computed changes, or when it no longer matches the run's sentences.
 `node src/cli.ts analyze` makes it for the runs made before, which a page would otherwise analyze while it loads
 (640 takes took 225 s on an Apple M5). `--campaign name` on `asr` or `tts` adds the run to an experiment, which
 `report` and `analyze` then take with `--campaign name` and the web app's runs page filters by.
+
+### asr-ja-bench
+
+asr-ja-bench publishes no audio or transcripts, since several of its corpora may not be redistributed (SpeechBSD is
+CC BY-NC-SA and needs its terms accepted on Hugging Face; TEDxJP-10K is rebuilt from YouTube). Run its `rebuild.py` at
+revision `e60cb55dedc9ffba954852dcc86f8c1210b95de0` with `--out ~/speech-bench-data/asr-ja-bench/e60cb55dedc9ffba954852dcc86f8c1210b95de0`,
+or put a copy rebuilt elsewhere there. The bench checks every transcript against the hash the pinned repository lists,
+and decodes the FLAC files once with libsndfile in `decoders/flac/`. Never commit or upload the audio or the
+transcripts; the scores may be published.
 
 ### Your own recordings
 
@@ -185,6 +195,15 @@ which shows how a model takes long silences.
 - **RTFx**: the duration of the audio heard over the time taken to transcribe it, summed over the set, as NeMo and
   Hugging Face's Open ASR Leaderboard report it; larger is faster.
 - **Empty results**: utterances that came back without text.
+- **asr-ja-bench** (`--set asr-ja-bench`, Japanese): the 18,318 utterances (23.38 h) of
+  [third-intelligence/asr-ja-bench](https://huggingface.co/datasets/third-intelligence/asr-ja-bench) v1.1, five public
+  test sets (JSUT, JVNV, TEDxJP-10K, FLEURS, SpeechBSD) with label defects corrected, on which Haas-ja-v1.0's card reports
+  its rates. Each utterance is heard as rebuilt, with nothing trimmed or added, and each run is scored with jacer
+  1.2.0 (metrics v1.2) as Haas-ASR's `examples/evaluate_asr_ja_bench.py` scores it: CER strict, flex and kana,
+  micro-averaged within each subset, the whole weighted by each subset's hours; a transcript is only stripped of the
+  whitespace around it (docs/adr/0037). The scores, with jacer's scoring environment, go into `jacer.json` beside the
+  run's `run.jsonl` as the run ends, and `node src/cli.ts jacer` scores runs again. The report gives the three rates and
+  the bench's own CER beside them.
 
 Qwen3-ASR runs in llama.cpp's llama-server from ggml-org's files, the NeMo models in CrispASR, and all five in
 speech.cpp from the files speech.cpp converts from their checkpoints, Qwen3-ASR in Q8_0 and the NeMo models in F16;
