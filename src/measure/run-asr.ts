@@ -115,7 +115,10 @@ export function adapterAsr(model: Extract<AsrModel, { runtime: 'adapter' }>, fil
       return { adapter: REAZONSPEECH_K2_ADAPTER, args: ['--model', folderOf('tokens.txt')], loadOptions: { device: 'cpu', precision: 'fp32', threads: '1' } }
     case 'nemo-asr': {
       const device = torchDevice()
-      return { adapter: NEMO_ASR_ADAPTER, args: ['--model', files[0]!, '--family', model.family, '--device', device], loadOptions: { device, precision: 'fp32' } }
+      const args = ['--model', files[0]!, '--family', model.family, '--device', device]
+      if (model.family !== 'nemotron-streaming') return { adapter: NEMO_ASR_ADAPTER, args, loadOptions: { device, precision: 'fp32' } }
+      const chunkMs = String(model.chunkMs)
+      return { adapter: NEMO_ASR_ADAPTER, args: [...args, '--chunk-ms', chunkMs, '--languages', model.languages.join(',')], loadOptions: { device, precision: 'fp32', chunk_ms: chunkMs } }
     }
     case 'vibevoice-asr': {
       const device = torchDevice()
