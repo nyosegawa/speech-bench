@@ -107,14 +107,14 @@ const speechCppSpec = (version: string, sha256: Readonly<Record<PlatformKey, str
 
 /**
  * speech.cpp's one executable, `speech`, with the library linked in: `speech worker` runs Qwen3-TTS, Irodori-TTS,
- * Fish Audio Drama 3, Qwen3-ASR and the FastConformer models behind the worker protocol, `speech voice` makes voice
- * files and `speech info` reads a model file. 0.8.8 is the first release that reads Drama 3's files, and 0.8.7 the
- * first that reads Irodori-TTS v4 Large's.
+ * Fish Audio Drama 3, Qwen3-ASR, Nemotron 3.5 Transcribe and the FastConformer models behind the worker protocol,
+ * `speech voice` makes voice files and `speech info` reads a model file. 0.11.4 is the first release that reads DeNA's
+ * dialogue fine-tunes and Nemotron 3.5 ASR Streaming's files.
  */
-export const SPEECH_CPP: RuntimeSpec = speechCppSpec('0.8.8', {
-  'darwin-arm64': '5d9e8d7b42321b000b98d2d35cb938ad547a607f227520d74467c9c4fea25416',
-  'win32-x64': 'f7bcb9a08f6eba45dbe921fdd481301c6d140d44235d4ed3b6e09b85d0147361',
-  'linux-x64': '7521c9728b1d8eaf4e23c5781a7c035158674ee8bef62446ebbaf61d1a826426'
+export const SPEECH_CPP: RuntimeSpec = speechCppSpec('0.11.4', {
+  'darwin-arm64': 'b7ea49fdc783b91e3f1c32852faec2dc36d9f2e2983d2a656a93fa66973b31b2',
+  'win32-x64': '9c3cfd6322824d9bb53637ebb3dc07dea8ff97aaac29f8db1a33d3bc1a785827',
+  'linux-x64': '816164cf840d3863f0af1379b9fbd062f4396a45b1db1550df89bf3ffa50d395'
 })
 
 /**
@@ -135,6 +135,12 @@ export const SPEECH_CPP_RELEASES: readonly RuntimeSpec[] = [
     'darwin-arm64': '6a5bd43efb073a2ac0276df4c6673bc77093f463b3514fcc8288250fc1c7d487',
     'win32-x64': '982137ee3f6bc3815651521edf38f8d92136c2bc2181e6e242824ee939851de1',
     'linux-x64': '525d40703ee1cd22c7140bcf3fb486a61a5e17fcc1c9de32ae5a74c44f8e72f4'
+  }),
+  // 0.8.8 is the first release that reads Drama 3's files, and 0.8.7 the first that reads Irodori-TTS v4 Large's.
+  speechCppSpec('0.8.8', {
+    'darwin-arm64': '5d9e8d7b42321b000b98d2d35cb938ad547a607f227520d74467c9c4fea25416',
+    'win32-x64': 'f7bcb9a08f6eba45dbe921fdd481301c6d140d44235d4ed3b6e09b85d0147361',
+    'linux-x64': '7521c9728b1d8eaf4e23c5781a7c035158674ee8bef62446ebbaf61d1a826426'
   }),
   speechCppSpec('0.8.4', {
     'darwin-arm64': '8e2cca3630f7d82b55236d5246f7de5045bf7f11ac14a36e965e5628cfbcbe6a',
