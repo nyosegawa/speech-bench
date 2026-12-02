@@ -209,7 +209,9 @@ model card and in the dtype the card loads it in on CUDA, under ids ending in `-
 punctuation), Moonshine Tiny Japanese, Granite Speech 5.0 2B, Cohere Transcribe 03-2026 and Voxtral Mini 4B Realtime
 2602 in transformers, and the same worker runs ReazonSpeech's six CTC models (wav2vec 2.0, HuBERT and Zipformer, with
 the character and the BPE vocabularies) in transformers 4.57 through `adapters/transformers-4-asr/`;
-`adapters/nemo-asr/` runs ReazonSpeech NeMo v2 through ReazonSpeech's package and parakeet-tdt_ctc-0.6b-ja in NeMo;
+`adapters/nemo-asr/` runs ReazonSpeech NeMo v2 through ReazonSpeech's package, parakeet-tdt_ctc-0.6b-ja and DeNA's dialogue
+fine-tune of it in NeMo, and Nemotron 3.5 ASR Streaming and DeNA's Japanese fine-tune of it through NeMo's cache-aware
+streaming script, at the chunk each card's command runs (1,120 and 560 ms);
 `adapters/reazonspeech-k2/` runs reazonspeech-k2-v2 through ReazonSpeech's package on one thread of the CPU, as the
 package runs it by default; and `adapters/vibevoice-asr/` runs VibeVoice-ASR-Streaming 7B in VibeVoice, its noise
 seeded before each utterance. Cohere Transcribe is gated on Hugging Face: accept its terms there, then fetch it with
@@ -551,6 +553,7 @@ Every download is pinned by URL and sha256; a Hugging Face file by repository, r
 | Whisper, Kotoba-Whisper, Moonshine, Granite Speech, Cohere Transcribe and Voxtral Realtime, official | openai/whisper-large-v3 at 06f233fe, kotoba-tech/kotoba-whisper-v2.2 at 9d33482a, moonshine-ai/moonshine-tiny-ja at 02ca41b3, ibm-granite/granite-speech-5.0-2b at c684620b, CohereLabs/cohere-transcribe-03-2026 at d552dadc and mistralai/Voxtral-Mini-4B-Realtime-2602 at 2769294d, in transformers 5.22.0 with the packages of `adapters/transformers-asr/uv.lock` |
 | ReazonSpeech's CTC models, official | reazon-research's japanese-wav2vec2-base-rs35kh, japanese-wav2vec2-large-rs35kh, japanese-hubert-base-k2-rs35kh, japanese-zipformer-base-k2-rs35kh and the last two's `-bpe` models, at the revisions `src/catalog/official-asr.ts` pins, in transformers 4.57.6 with the packages of `adapters/transformers-4-asr/uv.lock` |
 | ReazonSpeech NeMo v2 and parakeet-tdt_ctc-0.6b-ja, official | reazon-research/reazonspeech-nemo-v2 at 33693408 through reazonspeech-nemo-asr at 2d4d4762, and nvidia/parakeet-tdt_ctc-0.6b-ja at 44edb27e, in NeMo 3.0.0 with the packages of `adapters/nemo-asr/uv.lock` |
+| DeNA's dialogue fine-tunes and Nemotron 3.5 ASR Streaming, official | dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue at 839ce250, nvidia/nemotron-3.5-asr-streaming-0.6b at ea30d66d and dena-ai/nemotron-3.5-asr-streaming-0.6b-ja-dialogue at 066a0579, in the same NeMo |
 | reazonspeech-k2-v2, official | reazon-research/reazonspeech-k2-v2 at 291488c8, in reazonspeech-k2-asr at 2d4d4762 with sherpa-onnx 2.0.1 and the packages of `adapters/reazonspeech-k2/uv.lock` |
 | VibeVoice-ASR-Streaming 7B, official | microsoft/VibeVoice-ASR-Streaming-7B at 60d858b5, in VibeVoice at 16fb2cb1 with transformers 4.57.6 and the packages of `adapters/vibevoice-asr/uv.lock` |
 | Fish Audio Drama 3, official | fishaudio/drama-3 at e0a9218a, in fish-speech at 54156693 with the packages of `adapters/drama3/uv.lock` |

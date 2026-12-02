@@ -14,8 +14,12 @@ that can be told the language is told it, as every other runtime of the bench is
   saved with transformers 4.57.0, which transformers 5 refuses for lacking `all_tied_weights_keys`, and the six are
   compared with one another in one release.
 - **NeMo** (`adapters/nemo-asr/`) runs ReazonSpeech NeMo v2 through ReazonSpeech's package, its `transcribe()` with
-  the 0.5 s of silence it pads on each side, and parakeet-tdt_ctc-0.6b-ja as its card does, with its TDT decoder.
-  Each file is given to NeMo's `restore_from()`, which is what `from_pretrained()` runs on the file it downloads.
+  the 0.5 s of silence it pads on each side, parakeet-tdt_ctc-0.6b-ja and DeNA's dialogue fine-tune of it as their cards
+  do, with their TDT decoder, and Nemotron 3.5 ASR Streaming and DeNA's Japanese fine-tune of it as their cards do:
+  through `perform_streaming()` of NeMo's cache-aware streaming script, one utterance at a time, at the chunk of each
+  card's command, told the language by its prompt (the first locale the card lists for it) and with the language tags
+  stripped. Each file is given to NeMo's `restore_from()`, which is what `from_pretrained()` runs on the file it
+  downloads.
 - **ReazonSpeech k2** (`adapters/reazonspeech-k2/`) runs reazonspeech-k2-v2 through ReazonSpeech's package, with the
   recognizer its `load_model()` makes by default: the FP32 files, greedy search, one thread and the CPU, which is the
   device it takes unless told another and the one PyPI's sherpa-onnx runs on.

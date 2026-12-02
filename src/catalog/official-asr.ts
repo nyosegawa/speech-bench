@@ -147,6 +147,22 @@ const REAZONSPEECH_K2 = checkpoint('reazon-research/reazonspeech-k2-v2', '291488
 const PARAKEET_JA = checkpoint('nvidia/parakeet-tdt_ctc-0.6b-ja', '44edb27eea9317daf89333e75eb830db4b1cc298', [
   ['parakeet-tdt_ctc-0.6b-ja.nemo', 2_490_951_680, 'a2ed2aab9c82cce4e9b699dca669184d7525c7b5e1eb8c3f7b789421bc3637e8']
 ])
+const PARAKEET_JA_DIALOGUE = checkpoint('dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue', '839ce2508439c6865394a18f0e0899eec925fe3d', [
+  ['parakeet-tdt_ctc-0.6b-ja-dialogue.nemo', 2_490_972_160, '66a2c8fc6781e9a4564097b83056a6516bfb951af7f7f198c4399b6c737fe635']
+])
+const NEMOTRON_STREAMING = checkpoint('nvidia/nemotron-3.5-asr-streaming-0.6b', 'ea30d66debe3740a08b573244286791d423d6b3e', [
+  ['nemotron-3.5-asr-streaming-0.6b.nemo', 2_368_284_501, '210214ed94039bf6bfbb9a047c7fa289628db75b103e2bf6381fa78285436a74']
+])
+const NEMOTRON_STREAMING_JA_DIALOGUE = checkpoint('dena-ai/nemotron-3.5-asr-streaming-0.6b-ja-dialogue', '066a05795cf1286cf4ecb14a0bc9d449c1390ea9', [
+  ['nemotron-3.5-asr-streaming-0.6b-ja-dialogue.nemo', 2_553_047_040, 'a1c2e63cf94f00b70f93957f574c5a80cc01fa8d1d44903c68818331538cdff6']
+])
+
+/**
+ * The languages of nemotron-3.5-asr-streaming-0.6b's 19 transcription-ready and 13 broad-coverage locales, which its card
+ * says it transcribes out of the box; its 8 adaptation-ready locales need fine-tuning first.
+ */
+const NEMOTRON_STREAMING_LANGUAGES = ['en', 'es', 'fr', 'it', 'pt', 'nl', 'de', 'tr', 'ru', 'ar', 'hi', 'ja', 'ko', 'vi', 'uk', 'pl', 'sv', 'cs', 'nb', 'da', 'bg', 'fi', 'hr', 'sk', 'zh', 'hu', 'ro', 'et']
+
 const REAZONSPEECH_NEMO = checkpoint('reazon-research/reazonspeech-nemo-v2', '33693408be76b7cba9fd4a7546a0a8772430211b', [
   ['reazonspeech-nemo-v2.nemo', 2_477_946_880, 'd196d43ad03466ca88beeda4bf5fafb07bab7202d4b663b8e4f12cb0a4381fae']
 ])
@@ -185,7 +201,8 @@ const reazonSpeechCtc = (id: string, label: string, files: PinnedFile[]): AsrMod
 /**
  * ReazonSpeech's CTC models, Whisper large-v3, Kotoba-Whisper v2.2, Moonshine Tiny Japanese, Granite Speech 5.0,
  * Cohere Transcribe and Voxtral Realtime in transformers, ReazonSpeech's k2 model in its package, ReazonSpeech NeMo v2
- * and parakeet-tdt_ctc-0.6b-ja in NeMo, and VibeVoice-ASR-Streaming in VibeVoice, each in the precision its card runs it
+ * and parakeet-tdt_ctc-0.6b-ja, DeNA's dialogue fine-tune of it and Nemotron 3.5 ASR Streaming with DeNA's fine-tune in
+ * NeMo, and VibeVoice-ASR-Streaming in VibeVoice, each in the precision its card runs it
  * in on CUDA.
  */
 export const OFFICIAL_ASR_MODELS: readonly AsrModel[] = [
@@ -206,5 +223,9 @@ export const OFFICIAL_ASR_MODELS: readonly AsrModel[] = [
   { id: 'reazonspeech-k2-v2-official', label: 'ReazonSpeech k2 v2, official FP32 on the CPU', runtime: 'adapter', adapter: 'reazonspeech-k2', files: REAZONSPEECH_K2, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },
   { id: 'reazonspeech-nemo-v2-official', label: 'ReazonSpeech NeMo v2, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'reazonspeech', files: REAZONSPEECH_NEMO, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },
   { id: 'parakeet-tdt_ctc-0.6b-ja-official', label: 'parakeet-tdt_ctc-0.6b-ja, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'parakeet', files: PARAKEET_JA, languages: ['ja'], languageHint: 'none', license: 'CC-BY-4.0' },
+  { id: 'parakeet-tdt_ctc-0.6b-ja-dialogue-official', label: 'parakeet-tdt_ctc-0.6b-ja-dialogue, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'parakeet', files: PARAKEET_JA_DIALOGUE, languages: ['ja'], languageHint: 'none', license: 'CC-BY-4.0' },
+  // Streamed at the chunk of each card's command: [56,13], 1,120 ms, for NVIDIA's, and [56,6], 560 ms, for DeNA's.
+  { id: 'nemotron-3.5-asr-streaming-0.6b-official', label: 'Nemotron 3.5 ASR Streaming 0.6B, official FP32, 1,120 ms chunks', runtime: 'adapter', adapter: 'nemo-asr', family: 'nemotron-streaming', chunkMs: 1120, files: NEMOTRON_STREAMING, languages: NEMOTRON_STREAMING_LANGUAGES, languageHint: 'optional', license: 'OpenMDW-1.1' },
+  { id: 'nemotron-3.5-asr-streaming-0.6b-ja-dialogue-official', label: 'Nemotron 3.5 ASR Streaming 0.6B ja dialogue, official FP32, 560 ms chunks', runtime: 'adapter', adapter: 'nemo-asr', family: 'nemotron-streaming', chunkMs: 560, files: NEMOTRON_STREAMING_JA_DIALOGUE, languages: ['ja'], languageHint: 'optional', license: 'OpenMDW-1.1' },
   { id: 'vibevoice-asr-streaming-7b-official', label: 'VibeVoice-ASR-Streaming 7B, official BF16', runtime: 'adapter', adapter: 'vibevoice-asr', seed: 0, files: VIBEVOICE_ASR_STREAMING, languages: ['en', 'zh', 'es', 'pt', 'de', 'ja', 'ko', 'fr', 'ru', 'it'], languageHint: 'none', license: 'MIT' }
 ]
