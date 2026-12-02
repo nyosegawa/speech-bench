@@ -161,7 +161,7 @@ const NEMOTRON_STREAMING_JA_DIALOGUE = checkpoint('dena-ai/nemotron-3.5-asr-stre
  * The languages of nemotron-3.5-asr-streaming-0.6b's 19 transcription-ready and 13 broad-coverage locales, which its card
  * says it transcribes out of the box; its 8 adaptation-ready locales need fine-tuning first.
  */
-const NEMOTRON_STREAMING_LANGUAGES = ['en', 'es', 'fr', 'it', 'pt', 'nl', 'de', 'tr', 'ru', 'ar', 'hi', 'ja', 'ko', 'vi', 'uk', 'pl', 'sv', 'cs', 'nb', 'da', 'bg', 'fi', 'hr', 'sk', 'zh', 'hu', 'ro', 'et']
+export const NEMOTRON_STREAMING_LANGUAGES = ['en', 'es', 'fr', 'it', 'pt', 'nl', 'de', 'tr', 'ru', 'ar', 'hi', 'ja', 'ko', 'vi', 'uk', 'pl', 'sv', 'cs', 'nb', 'da', 'bg', 'fi', 'hr', 'sk', 'zh', 'hu', 'ro', 'et']
 
 const REAZONSPEECH_NEMO = checkpoint('reazon-research/reazonspeech-nemo-v2', '33693408be76b7cba9fd4a7546a0a8772430211b', [
   ['reazonspeech-nemo-v2.nemo', 2_477_946_880, 'd196d43ad03466ca88beeda4bf5fafb07bab7202d4b663b8e4f12cb0a4381fae']
