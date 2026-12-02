@@ -44,7 +44,7 @@ export function readJacer(file: string): JacerScore | null {
 
 /**
  * Scores whole runs over asr-ja-bench with jacer and writes each run's scores beside its result file; a run of another
- * set, or one cut short, is refused.
+ * set, or one cut short, is refused once the others' scores are written.
  */
 export function scoreWithJacer(files: readonly string[]): void {
   if (files.length === 0) return
@@ -56,9 +56,15 @@ export function scoreWithJacer(files: readonly string[]): void {
     windowsHide: true,
     maxBuffer: 1 << 26
   })
-  if (scored.status !== 0) throw new Error(`jacer could not score ${files.join(', ')}:\n${scored.stderr.trim().split('\n').slice(-5).join('\n')}`)
+  if (scored.error) throw new Error(`jacer could not be started (${scored.error.message})`)
+  const written = new Set<string>()
   for (const line of scored.stdout.split('\n').filter((l) => l.trim() !== '')) {
     const { run, ...score } = JSON.parse(line) as { run: string } & JacerScore
     fs.writeFileSync(jacerFileOf(run), `${JSON.stringify(score, null, 1)}\n`)
+    written.add(run)
+  }
+  if (scored.status !== 0) {
+    const unscored = files.filter((file) => !written.has(file))
+    throw new Error(`jacer scored ${written.size} of ${files.length} runs and not ${unscored.join(', ')}:\n${scored.stderr.trim().split('\n').slice(-5).join('\n')}`)
   }
 }
