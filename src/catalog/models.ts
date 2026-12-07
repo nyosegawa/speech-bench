@@ -201,6 +201,18 @@ const NEMOTRON_TRANSCRIBE_SPEECH_CPP: readonly (readonly [string, string, number
  */
 const COHERE_TRANSCRIBE_2_SPEECH_CPP: readonly { id: string, label: string, gguf: readonly [string, string], files: readonly (readonly [string, string, number, string])[] }[] = [
   {
+    id: 'cohere-transcribe-2.0',
+    label: 'Cohere Transcribe 2.0',
+    gguf: ['sakasegawa/cohere-transcribe-2.0-GGUF', 'fa2209a24d328f841fa5dcc4bb4b26f88891066d'],
+    files: [
+      ['F16', 'cohere-transcribe-2.1B-v2.0-F16.gguf', 4_303_601_856, '30b03b3425be979750912f9feca47a813e44e30a4838324d5ba022dbb42a8262'],
+      ['Q8_0', 'cohere-transcribe-2.1B-v2.0-Q8_0.gguf', 2_294_619_296, '1c4cd29d85424305b0f9b0b16b730a153e36fd0dd80f1e66a0f2f120c31caf7a'],
+      ['Q6_K', 'cohere-transcribe-2.1B-v2.0-Q6_K.gguf', 1_775_632_128, 'fc4a08f48ed1f4c7c27a85b79ea7c20fd20036cd4f3bae0b7e183c7ba5c80bbe'],
+      ['Q5_K', 'cohere-transcribe-2.1B-v2.0-Q5_K.gguf', 1_491_026_240, '67b4d3e5f1bb0d3fe90db3627050397a8edf67bb7c00e507951c451a81cd6c2b'],
+      ['Q4_K', 'cohere-transcribe-2.1B-v2.0-Q4_K.gguf', 1_223_161_888, 'f211ccfaa8babe6765906848b49d4e348d40f7132cae4634ba68664f440615c2']
+    ]
+  },
+  {
     id: 'cohere-transcribe-2.0-nano',
     label: 'Cohere Transcribe 2.0 Nano',
     gguf: ['sakasegawa/cohere-transcribe-2.0-nano-GGUF', '7a16c8da5790b6ba99665a89dfed51067fe332f4'],
