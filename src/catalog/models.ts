@@ -1,5 +1,5 @@
 import { convertedFiles, type CheckpointFolder, type ConvertedFile, type Converter } from './convert.ts'
-import { NEMOTRON_STREAMING_LANGUAGES, OFFICIAL_ASR_MODELS } from './official-asr.ts'
+import { COHERE_TRANSCRIBE_LANGUAGES, NEMOTRON_STREAMING_LANGUAGES, OFFICIAL_ASR_MODELS } from './official-asr.ts'
 import { NEMO_SPEECH_CPP_SALM } from './runtimes.ts'
 import type { ModelFile } from './model-file.ts'
 import type { PinnedFile } from './store.ts'
@@ -193,6 +193,25 @@ const NEMOTRON_TRANSCRIBE_SPEECH_CPP: readonly (readonly [string, string, number
   ['F16', 'NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-F16.gguf', 67_422_535_296, 'b99a4737eba6efc5d2d56eb294e90ee04b643a87f5e10bd8bbfda7b677ff3bc4'],
   ['Q8_0', 'NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Q8_0.gguf', 35_840_811_776, 'd348a74dad222c96f1b6c7f6a117ede9d56fbc01cfa57c4b54606934e9b1deec'],
   ['IQ4_NL', 'NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf', 18_997_225_856, '9688cee08c96ee0f54c0cc1cb07856307a79097fb0088cdb8fb31de6dd26c2be']
+]
+
+/**
+ * Cohere Transcribe 2.0 and its nano model in speech.cpp, in each type of speech.cpp's files, each repository at the
+ * revision that holds them. speech.cpp is told the language, as the official adapter is, and writes verbatim.
+ */
+const COHERE_TRANSCRIBE_2_SPEECH_CPP: readonly { id: string, label: string, gguf: readonly [string, string], files: readonly (readonly [string, string, number, string])[] }[] = [
+  {
+    id: 'cohere-transcribe-2.0-nano',
+    label: 'Cohere Transcribe 2.0 Nano',
+    gguf: ['sakasegawa/cohere-transcribe-2.0-nano-GGUF', '7a16c8da5790b6ba99665a89dfed51067fe332f4'],
+    files: [
+      ['F16', 'cohere-transcribe-456M-v2.0-F16.gguf', 918_262_752, '8649fb005a0d5dec74215d17cf013dfc98fbd355bbe7452e6de2d5548fc22b9d'],
+      ['Q8_0', 'cohere-transcribe-456M-v2.0-Q8_0.gguf', 493_259_520, '5c697c255404e2dfc006c96500d34db677f2c750172065f5ff1ff3ce982fc672'],
+      ['Q6_K', 'cohere-transcribe-456M-v2.0-Q6_K.gguf', 383_467_008, 'c1e78a7e01e811501870e8290df9eea3ab6c7de59826e6e3bb7399cab995bd63'],
+      ['Q5_K', 'cohere-transcribe-456M-v2.0-Q5_K.gguf', 323_258_208, '3d302912d2d61db4de9af715f36223272f968001694c5151c7d618ad4929614f'],
+      ['Q4_K', 'cohere-transcribe-456M-v2.0-Q4_K.gguf', 266_591_104, '12e2d898e7df4261f96333448478e64f96d28c9d6543a2561021d9fd79349078']
+    ]
+  }
 ]
 
 /**
@@ -444,6 +463,16 @@ export const ASR_MODELS: readonly AsrModel[] = [
     license: 'Apache-2.0'
   },
   ...(['card', 'runtimes'] as const).flatMap(nemotronTranscribe),
+  ...COHERE_TRANSCRIBE_2_SPEECH_CPP.flatMap(({ id, label, gguf, files }) => files.map(([type, file, bytes, sha256]): AsrModel => ({
+    id: `${id}-speech.cpp-${type.toLowerCase()}`,
+    label: `${label}, speech.cpp ${type}`,
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model(gguf[0], gguf[1], file, bytes, sha256)],
+    languages: COHERE_TRANSCRIBE_LANGUAGES,
+    languageHint: 'optional',
+    license: 'Apache-2.0'
+  }))),
   ...NEMOTRON_TRANSCRIBE_SPEECH_CPP.map(([type, file, bytes, sha256]): AsrModel => ({
     id: `nemotron-3.5-transcribe-30b-a4b-speech.cpp-${type.toLowerCase()}`,
     label: `Nemotron 3.5 Transcribe 30B-A4B, speech.cpp ${type}`,

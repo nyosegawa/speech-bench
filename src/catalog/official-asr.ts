@@ -219,7 +219,7 @@ const WHISPER_LANGUAGES = ['en', 'zh', 'de', 'es', 'ru', 'ko', 'fr', 'ja', 'pt',
 export const GRANITE_SPEECH_INSTRUCTION = 'The speech is in <language>. Transcribe it exactly; do not translate. can you transcribe the speech into a written format?'
 
 /** The languages of the cards of Cohere Transcribe 03-2026 and 2.0, which are the same 14. */
-const COHERE_TRANSCRIBE_LANGUAGES = ['ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh']
+export const COHERE_TRANSCRIBE_LANGUAGES = ['ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh']
 
 const reazonSpeechCtc = (id: string, label: string, files: PinnedFile[]): AsrModel =>
   ({ id: `${id}-official`, label: `${label}, official BF16`, runtime: 'adapter', adapter: 'transformers-4-asr', recipe: 'reazonspeech-ctc', precision: 'bf16', instruction: null, files, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' })
