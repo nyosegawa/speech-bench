@@ -226,7 +226,10 @@ class CohereAsrV2:
 
     def __init__(self, folder, device, dtype, instruction):
         self.processor = AutoProcessor.from_pretrained(folder)
-        self.model = AutoModelForSpeechSeq2Seq.from_pretrained(folder, device_map=device, dtype=dtype).eval()
+        # transformers' main branch replaces the activations with kernels it fetches from the Hub at load time wherever the
+        # kernels package is installed, as it is beside CUDA's PyTorch, which the bench's offline workers cannot fetch and
+        # no pin names; the model runs PyTorch's own activations instead.
+        self.model = AutoModelForSpeechSeq2Seq.from_pretrained(folder, device_map=device, dtype=dtype, use_kernels=False).eval()
         check_dtype(self.model, dtype)
 
     def transcribe(self, samples, language):
