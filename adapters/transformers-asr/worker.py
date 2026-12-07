@@ -15,12 +15,16 @@ FOLDER holds the checkpoint as its repository publishes it. RECIPE names the cod
 - granite-speech: Granite Speech, told TEXT with `<language>` replaced by the language's name, in the chat template,
   greedily with at most 200 new tokens.
 - cohere-asr: Cohere Transcribe, told the language, with at most 256 new tokens.
+- cohere-asr-v2: Cohere Transcribe 2.0, told the language, in verbatim mode, greedily up to the checkpoint's max_length,
+  which counts the decoder prompt; the processor splits audio longer than 35 s into chunks and decode() joins their
+  texts.
 - voxtral-realtime: Voxtral Realtime, the whole utterance given at once, at the transcription delay its tekken.json
   sets, 480 ms in Voxtral Mini 4B Realtime 2602, the delay its card recommends.
 
 Every model runs in the dtype its card loads it in on CUDA, and in PyTorch's own attention where a card asks for
 FlashAttention 2, which the environment does not install. The transformers 4 adapter runs this worker in its own
-environment of transformers 4.57 for ReazonSpeech's CTC models.
+environment of transformers 4.57 for ReazonSpeech's CTC models, and the transformers main adapter in one of a commit of
+transformers' main branch for Cohere Transcribe 2.0.
 
 A recognition request is its audio in `chunk` messages of base64 16-bit PCM numbered from 0, at 16 kHz, then
 `transcribe` with `sample_rate` and, optionally, `language` as a BCP 47 tag.
@@ -216,6 +220,27 @@ class CohereAsr:
         return text, out.shape[-1] - 1 >= self.max_new_tokens
 
 
+class CohereAsrV2:
+    steers = True
+    languages = ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+
+    def __init__(self, folder, device, dtype, instruction):
+        self.processor = AutoProcessor.from_pretrained(folder)
+        self.model = AutoModelForSpeechSeq2Seq.from_pretrained(folder, device_map=device, dtype=dtype).eval()
+        check_dtype(self.model, dtype)
+
+    def transcribe(self, samples, language):
+        if language is None:
+            raise RequestError("invalid_argument", "language", "Cohere Transcribe 2.0 is told the language of every request")
+        inputs = self.processor.apply_transcription_request(samples, language=language, transcript_mode="verbatim")
+        inputs = inputs.to(self.model.device, dtype=self.model.dtype)
+        # One row for each chunk of the audio, each opened by the decoder prompt that max_length counts, and as long as the
+        # longest row.
+        out = self.model.generate(**inputs)
+        [text] = self.processor.decode(out, skip_special_tokens=True, audio_chunk_index=inputs["audio_chunk_index"])
+        return text, out.shape[-1] >= self.model.generation_config.max_length
+
+
 class VoxtralRealtime:
     steers = False
     # The languages Voxtral Mini 4B Realtime 2602's card lists.
@@ -242,6 +267,7 @@ RECIPES = {
     "moonshine": Moonshine,
     "granite-speech": GraniteSpeech,
     "cohere-asr": CohereAsr,
+    "cohere-asr-v2": CohereAsrV2,
     "voxtral-realtime": VoxtralRealtime,
 }
 

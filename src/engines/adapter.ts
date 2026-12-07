@@ -61,6 +61,12 @@ export const TRANSFORMERS_ASR_ADAPTER: Adapter = { id: 'transformers-asr', imple
  */
 export const TRANSFORMERS_4_ASR_ADAPTER: Adapter = { id: 'transformers-4-asr', implementation: 'transformers', script: path.join('..', TRANSFORMERS_ASR_ADAPTER.id, TRANSFORMERS_ASR_ADAPTER.script) }
 
+/**
+ * The transformers adapter's worker in an environment of a commit of transformers' main branch, for Cohere Transcribe
+ * 2.0, whose model no release has yet; the commit is the version.
+ */
+export const TRANSFORMERS_MAIN_ASR_ADAPTER: Adapter = { id: 'transformers-main-asr', implementation: 'transformers', script: path.join('..', TRANSFORMERS_ASR_ADAPTER.id, TRANSFORMERS_ASR_ADAPTER.script) }
+
 /** ReazonSpeech's k2 model in ReazonSpeech's own package, whose commit is the version. */
 export const REAZONSPEECH_K2_ADAPTER: Adapter = { id: 'reazonspeech-k2', implementation: 'reazonspeech-k2-asr', script: 'worker.py' }
 

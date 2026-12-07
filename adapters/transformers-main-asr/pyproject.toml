@@ -1,0 +1,19 @@
+[project]
+name = "speech-bench-transformers-main-asr"
+version = "0"
+description = "Cohere Transcribe 2.0 in transformers' main branch, run by the transformers adapter's worker, behind speech.cpp's worker protocol, for speech-bench"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  # Cohere ASR v2 is in transformers' main branch alone, from 581cb557 (2026-12-07) on.
+  "transformers @ git+https://github.com/huggingface/transformers@1c5aa9c04e8123fb20d57a86d55d9c2d01d5ff49",
+  "torch==2.10.0",
+  "torchaudio==2.10.0",
+  "accelerate==1.15.0",
+  "numpy",
+]
+
+[tool.uv]
+# The lock file is made and run with uv 0.11; older releases are not checked against it.
+required-version = ">=0.11"
+package = false
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'", "sys_platform == 'linux' and platform_machine == 'x86_64'"]

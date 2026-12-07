@@ -13,7 +13,7 @@ import { tagCovers } from '../core/language.ts'
  * file in its release or a speech-LLM's decoder and encoder in the build that has SALM, or an adapter of the model's
  * official implementation with the checkpoint as it is published or of mlx-audio with an MLX conversion. A speech-LLM
  * is told `instruction` with every utterance. The transformers adapter runs a model with the code of its card that
- * `recipe` names, in the dtype the card loads it in on CUDA, in the current transformers or in 4.57; the NeMo adapter runs ReazonSpeech's model through its
+ * `recipe` names, in the dtype the card loads it in on CUDA, in the current transformers, in 4.57 or at a commit of its main branch; the NeMo adapter runs ReazonSpeech's model through its
  * package and NVIDIA's through NeMo, as `family` says, a cache-aware streaming model streamed in chunks of `chunkMs`; VibeVoice samples noise in its acoustic tokenizer, from
  * generators seeded with `seed` before each utterance.
  */
@@ -25,14 +25,14 @@ export type AsrRuntime =
   | { runtime: 'nemo-speech.cpp'; family: 'salm'; instruction: string }
   | { runtime: 'adapter'; adapter: 'qwen3-asr' }
   | { runtime: 'adapter'; adapter: 'mlx-audio-asr'; instruction: string }
-  | { runtime: 'adapter'; adapter: 'transformers-asr' | 'transformers-4-asr'; recipe: TransformersRecipe; precision: 'bf16' | 'fp16' | 'fp32'; instruction: string | null }
+  | { runtime: 'adapter'; adapter: 'transformers-asr' | 'transformers-4-asr' | 'transformers-main-asr'; recipe: TransformersRecipe; precision: 'bf16' | 'fp16' | 'fp32'; instruction: string | null }
   | { runtime: 'adapter'; adapter: 'reazonspeech-k2' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'reazonspeech' | 'parakeet' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'nemotron-streaming'; chunkMs: number }
   | { runtime: 'adapter'; adapter: 'vibevoice-asr'; seed: number }
 
 /** The code of a model card that the transformers adapter runs, as its worker names it. */
-export type TransformersRecipe = 'reazonspeech-ctc' | 'whisper' | 'moonshine' | 'granite-speech' | 'cohere-asr' | 'voxtral-realtime'
+export type TransformersRecipe = 'reazonspeech-ctc' | 'whisper' | 'moonshine' | 'granite-speech' | 'cohere-asr' | 'cohere-asr-v2' | 'voxtral-realtime'
 
 /** A speech recognition model the bench can run, with the languages its model card lists. */
 export type AsrModel = AsrRuntime & {

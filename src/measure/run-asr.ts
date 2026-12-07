@@ -13,7 +13,7 @@ import { speechWorkerCommand } from '../engines/worker.ts'
 import { WorkerAsr } from '../engines/worker-asr.ts'
 import { VoiceDetector } from '../engines/voice-activity.ts'
 import { gpuDevice, machineInfo, platformKey, torchDevice } from '../core/platform.ts'
-import { adapterCommand, adapterVersion, MLX_AUDIO_ASR_ADAPTER, NEMO_ASR_ADAPTER, QWEN3_ASR_ADAPTER, REAZONSPEECH_K2_ADAPTER, syncAdapter, TRANSFORMERS_4_ASR_ADAPTER, TRANSFORMERS_ASR_ADAPTER, VIBEVOICE_ASR_ADAPTER, type Adapter } from '../engines/adapter.ts'
+import { adapterCommand, adapterVersion, MLX_AUDIO_ASR_ADAPTER, NEMO_ASR_ADAPTER, QWEN3_ASR_ADAPTER, REAZONSPEECH_K2_ADAPTER, syncAdapter, TRANSFORMERS_4_ASR_ADAPTER, TRANSFORMERS_ASR_ADAPTER, TRANSFORMERS_MAIN_ASR_ADAPTER, VIBEVOICE_ASR_ADAPTER, type Adapter } from '../engines/adapter.ts'
 import { RESULT_FORMAT, type AsrRunRecord, type ModelRecord, type NewPreparation, type UtteranceRecord } from './result-file/format.ts'
 import { RuntimeWatch } from './watch.ts'
 import { resultText } from './result-file/file.ts'
@@ -89,6 +89,13 @@ export async function filesFor(model: { files: readonly ModelFile[] }, setup: Ru
  */
 export const speechLmOptions = (instruction: string): Record<string, string> => ({ instruction, temperature: '0', reasoning: 'off' })
 
+/** The environments of transformers the transformers adapter's worker runs in. */
+const TRANSFORMERS_ADAPTERS: Record<'transformers-asr' | 'transformers-4-asr' | 'transformers-main-asr', Adapter> = {
+  'transformers-asr': TRANSFORMERS_ASR_ADAPTER,
+  'transformers-4-asr': TRANSFORMERS_4_ASR_ADAPTER,
+  'transformers-main-asr': TRANSFORMERS_MAIN_ASR_ADAPTER
+}
+
 /**
  * The adapter that runs a model's official implementation from `files`, the local paths of its files, the arguments of
  * its worker and the options the run records: the device, the precision, and what the model is told besides the audio.
@@ -105,11 +112,12 @@ export function adapterAsr(model: Extract<AsrModel, { runtime: 'adapter' }>, fil
       return { adapter: QWEN3_ASR_ADAPTER, args: ['--model', folderOf('config.json'), '--device', device], loadOptions: { device, precision: 'bf16' } }
     }
     case 'transformers-asr':
-    case 'transformers-4-asr': {
+    case 'transformers-4-asr':
+    case 'transformers-main-asr': {
       const device = torchDevice()
       const { instruction } = model
       const args = ['--model', folderOf('config.json'), '--recipe', model.recipe, '--dtype', model.precision, '--device', device, ...(instruction === null ? [] : ['--instruction', instruction])]
-      return { adapter: model.adapter === 'transformers-asr' ? TRANSFORMERS_ASR_ADAPTER : TRANSFORMERS_4_ASR_ADAPTER, args, loadOptions: { device, precision: model.precision, ...(instruction === null ? {} : { instruction }) } }
+      return { adapter: TRANSFORMERS_ADAPTERS[model.adapter], args, loadOptions: { device, precision: model.precision, ...(instruction === null ? {} : { instruction }) } }
     }
     case 'reazonspeech-k2':
       return { adapter: REAZONSPEECH_K2_ADAPTER, args: ['--model', folderOf('tokens.txt')], loadOptions: { device: 'cpu', precision: 'fp32', threads: '1' } }
