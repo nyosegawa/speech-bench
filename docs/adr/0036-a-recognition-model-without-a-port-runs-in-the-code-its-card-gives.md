@@ -8,11 +8,14 @@ decodes, which is greedy for all of them but ReazonSpeech NeMo v2, whose file se
 that can be told the language is told it, as every other runtime of the bench is.
 
 - **transformers** (`adapters/transformers-asr/`) runs Whisper large-v3, Kotoba-Whisper v2.2, Moonshine Tiny Japanese,
-  Granite Speech 5.0, Cohere Transcribe and Voxtral Realtime, each with the code of its card that the catalog's
+  Granite Speech 5.0, Cohere Transcribe 03-2026 and Voxtral Realtime, each with the code of its card that the catalog's
   recipe names. The same worker runs ReazonSpeech's six CTC models (wav2vec 2.0, HuBERT and Zipformer) in an environment
   of transformers 4.57 of its own (`adapters/transformers-4-asr/`): the Zipformer's checkpoint carries its modeling code,
   saved with transformers 4.57.0, which transformers 5 refuses for lacking `all_tied_weights_keys`, and the six are
-  compared with one another in one release.
+  compared with one another in one release. It runs Cohere Transcribe 2.0 and 2.0 Nano in an environment of their own
+  (`adapters/transformers-main-asr/`) at a commit of transformers' main branch, as no release has their model yet, in
+  the card's default verbatim mode, in which the card's own measurements run, and with the checkpoint's own
+  `max_length` of 512 tokens, the decoder prompt included.
 - **NeMo** (`adapters/nemo-asr/`) runs ReazonSpeech NeMo v2 through ReazonSpeech's package, its `transcribe()` with
   the 0.5 s of silence it pads on each side, parakeet-tdt_ctc-0.6b-ja and DeNA's dialogue fine-tune of it as their cards
   do, with their TDT decoder, and Nemotron 3.5 ASR Streaming and DeNA's Japanese fine-tune of it as their cards do:
@@ -50,6 +53,8 @@ utterance then has the same text in every run, whatever the order of the set.
 - **VibeVoice from the mean of its latents**, which its vLLM plugin offers (`VIBEVOICE_USE_MEAN`). It computes
   otherwise than the model was trained and is released to run.
 - **The Zipformer's code changed to load in transformers 5**, or the six CTC models in two releases.
+- **Cohere Transcribe 2.0 in the transformers adapter's environment, moved to transformers' main branch.** The other
+  models' code would move with it, so that their results would no longer compare with the runs already made.
 - **Voxtral Realtime in vLLM**, which its card recommends. vLLM serves the model over HTTP and WebSockets and runs on
   Linux alone; the card's transformers code runs the same checkpoint in the process the bench watches, on every
   system the bench measures on.

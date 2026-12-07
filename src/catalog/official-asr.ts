@@ -130,6 +130,29 @@ const COHERE_TRANSCRIBE = checkpoint('CohereLabs/cohere-transcribe-03-2026', 'd5
   ['tokenizer.model', 492_827, '6d21e6a83b2d0d3e1241a7817e4bef8eb63bcb7cfe4a2675af9a35ff3bbf0e14'],
   ['tokenizer_config.json', 48_138, 'b462e16e04c9dbae82289b6ef9b080d8dbad331586ece3ebded0bd09996db636']
 ])
+/**
+ * The files Cohere Transcribe 2.0's processor and model read: the alignment tokenizer is the vocabulary of the word
+ * timestamp head, which the processor loads whether or not words are timed. The repository's fp8_scales.safetensors is
+ * for another runtime's FP8 encoder and is not read by transformers.
+ */
+const cohereTranscribe2 = (repo: string, revision: string, config: [number, string], model: [number, string]): PinnedFile[] => checkpoint(repo, revision, [
+  ['alignment_tokenizer/tokenizer.json', 1_639_617, 'f8cc0473d6eddf38289a2084c3a12bbf211911ff95819fe5f3ee43c113bb1587'],
+  ['alignment_tokenizer/tokenizer_config.json', 269, '0c661b8af99274bf302673793b8e85ae90050d330a8be42cf121f61c64c75f68'],
+  ['chat_template.jinja', 1_921, '54a355aeca36937a3152140f93316847497717c68bdcbd534ec0db154812746c'],
+  ['config.json', ...config],
+  ['generation_config.json', 250, '66f1c7bee7c16a0ec29b660a9c178693aa3aebc527b5b49491eae5485f947bf4'],
+  ['model.safetensors', ...model],
+  ['processor_config.json', 1_187, 'c6b8badb39b4621af0348edf9c2fca088ff178d8b6e664933c5023ced493b773'],
+  ['special_tokens_map.json', 4_086, 'd385b32b139031cd70ae6d5010b6ad47803e4e5e672418a8e2a10353eddb09bf'],
+  ['tokenizer.json', 1_816_684, 'e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5'],
+  ['tokenizer_config.json', 4_238, '9acb489676f6933e83f121cb0974d1f055b283dca5b7bf7c99cc647c7942abc3']
+])
+const COHERE_TRANSCRIBE_2 = cohereTranscribe2('CohereLabs/cohere-transcribe-2.0', '48365bd792a8542f8a833ee468c261106a9dc80d',
+  [1_938, 'ef82fbeab78cb16d616784ca68a0b718c1fefde75bb22de1703fb7a9fa006a68'],
+  [4_294_823_566, 'fa297096a0ca09110b7d21c89a8987ed5e8bfbd377809221dd45f0da11319e30'])
+const COHERE_TRANSCRIBE_2_NANO = cohereTranscribe2('CohereLabs/cohere-transcribe-2.0-nano', '5c711e69110b7a9759876fe2e1ad4d831ab7bdc8',
+  [1_936, '257e3681520efc671c34dc065cb04efdb93cb0688ace7654ea2662e5ee506d95'],
+  [912_147_414, '4b59b6cec716eb988ac7e2e519293d42c5ddd6c615f58914849508f6d2bedc14'])
 const VOXTRAL_REALTIME = checkpoint('mistralai/Voxtral-Mini-4B-Realtime-2602', '2769294da9567371363522aac9bbcfdd19447add', [
   ['config.json', 1_572, '96582f5809ad179531d47f9f89d76c696058fbdeff608d6611dcb7e076ea7e93'],
   ['generation_config.json', 191, '1fabdbadf2e0ea9e2c36e2a8460a53caa694c1324136e4158032b0a32ff6beec'],
@@ -195,15 +218,18 @@ const WHISPER_LANGUAGES = ['en', 'zh', 'de', 'es', 'ru', 'ko', 'fr', 'ja', 'pt',
  */
 export const GRANITE_SPEECH_INSTRUCTION = 'The speech is in <language>. Transcribe it exactly; do not translate. can you transcribe the speech into a written format?'
 
+/** The languages of the cards of Cohere Transcribe 03-2026 and 2.0, which are the same 14. */
+export const COHERE_TRANSCRIBE_LANGUAGES = ['ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh']
+
 const reazonSpeechCtc = (id: string, label: string, files: PinnedFile[]): AsrModel =>
   ({ id: `${id}-official`, label: `${label}, official BF16`, runtime: 'adapter', adapter: 'transformers-4-asr', recipe: 'reazonspeech-ctc', precision: 'bf16', instruction: null, files, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' })
 
 /**
  * ReazonSpeech's CTC models, Whisper large-v3, Kotoba-Whisper v2.2, Moonshine Tiny Japanese, Granite Speech 5.0,
- * Cohere Transcribe and Voxtral Realtime in transformers, ReazonSpeech's k2 model in its package, ReazonSpeech NeMo v2
- * and parakeet-tdt_ctc-0.6b-ja, DeNA's dialogue fine-tune of it and Nemotron 3.5 ASR Streaming with DeNA's fine-tune in
- * NeMo, and VibeVoice-ASR-Streaming in VibeVoice, each in the precision its card runs it
- * in on CUDA.
+ * Cohere Transcribe 03-2026 and 2.0 and Voxtral Realtime in transformers, ReazonSpeech's k2 model in its package,
+ * ReazonSpeech NeMo v2 and parakeet-tdt_ctc-0.6b-ja, DeNA's dialogue fine-tune of it and Nemotron 3.5 ASR Streaming
+ * with DeNA's fine-tune in NeMo, and VibeVoice-ASR-Streaming in VibeVoice, each in the precision its card runs it in on
+ * CUDA.
  */
 export const OFFICIAL_ASR_MODELS: readonly AsrModel[] = [
   reazonSpeechCtc('japanese-wav2vec2-base-rs35kh', 'japanese-wav2vec2-base-rs35kh', WAV2VEC2_BASE),
@@ -218,7 +244,9 @@ export const OFFICIAL_ASR_MODELS: readonly AsrModel[] = [
   { id: 'kotoba-whisper-v2.2-official', label: 'Kotoba-Whisper v2.2, official FP16', runtime: 'adapter', adapter: 'transformers-asr', recipe: 'whisper', precision: 'fp16', instruction: null, files: KOTOBA_WHISPER, languages: ['ja'], languageHint: 'optional', license: 'Apache-2.0' },
   { id: 'moonshine-tiny-ja-official', label: 'Moonshine Tiny Japanese, official FP16', runtime: 'adapter', adapter: 'transformers-asr', recipe: 'moonshine', precision: 'fp16', instruction: null, files: MOONSHINE_TINY_JA, languages: ['ja'], languageHint: 'none', license: 'Moonshine AI Community License' },
   { id: 'granite-speech-5.0-2b-official', label: 'Granite Speech 5.0 2B, official BF16', runtime: 'adapter', adapter: 'transformers-asr', recipe: 'granite-speech', precision: 'bf16', instruction: GRANITE_SPEECH_INSTRUCTION, files: GRANITE_SPEECH, languages: ['en', 'fr', 'de', 'es', 'pt', 'ja'], languageHint: 'optional', license: 'Apache-2.0' },
-  { id: 'cohere-transcribe-03-2026-official', label: 'Cohere Transcribe 03-2026, official BF16', runtime: 'adapter', adapter: 'transformers-asr', recipe: 'cohere-asr', precision: 'bf16', instruction: null, files: COHERE_TRANSCRIBE, languages: ['ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi', 'zh'], languageHint: 'optional', license: 'Apache-2.0' },
+  { id: 'cohere-transcribe-03-2026-official', label: 'Cohere Transcribe 03-2026, official BF16', runtime: 'adapter', adapter: 'transformers-asr', recipe: 'cohere-asr', precision: 'bf16', instruction: null, files: COHERE_TRANSCRIBE, languages: COHERE_TRANSCRIBE_LANGUAGES, languageHint: 'optional', license: 'Apache-2.0' },
+  { id: 'cohere-transcribe-2.0-official', label: 'Cohere Transcribe 2.0, official BF16', runtime: 'adapter', adapter: 'transformers-main-asr', recipe: 'cohere-asr-v2', precision: 'bf16', instruction: null, files: COHERE_TRANSCRIBE_2, languages: COHERE_TRANSCRIBE_LANGUAGES, languageHint: 'optional', license: 'Apache-2.0' },
+  { id: 'cohere-transcribe-2.0-nano-official', label: 'Cohere Transcribe 2.0 Nano, official BF16', runtime: 'adapter', adapter: 'transformers-main-asr', recipe: 'cohere-asr-v2', precision: 'bf16', instruction: null, files: COHERE_TRANSCRIBE_2_NANO, languages: COHERE_TRANSCRIBE_LANGUAGES, languageHint: 'optional', license: 'Apache-2.0' },
   { id: 'voxtral-mini-4b-realtime-2602-official', label: 'Voxtral Mini 4B Realtime 2602, official BF16', runtime: 'adapter', adapter: 'transformers-asr', recipe: 'voxtral-realtime', precision: 'bf16', instruction: null, files: VOXTRAL_REALTIME, languages: ['en', 'fr', 'es', 'de', 'ru', 'zh', 'ja', 'it', 'pt', 'nl', 'ar', 'hi', 'ko'], languageHint: 'none', license: 'Apache-2.0' },
   { id: 'reazonspeech-k2-v2-official', label: 'ReazonSpeech k2 v2, official FP32 on the CPU', runtime: 'adapter', adapter: 'reazonspeech-k2', files: REAZONSPEECH_K2, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },
   { id: 'reazonspeech-nemo-v2-official', label: 'ReazonSpeech NeMo v2, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'reazonspeech', files: REAZONSPEECH_NEMO, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },

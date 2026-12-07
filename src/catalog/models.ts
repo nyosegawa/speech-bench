@@ -1,5 +1,5 @@
 import { convertedFiles, type CheckpointFolder, type ConvertedFile, type Converter } from './convert.ts'
-import { NEMOTRON_STREAMING_LANGUAGES, OFFICIAL_ASR_MODELS } from './official-asr.ts'
+import { COHERE_TRANSCRIBE_LANGUAGES, NEMOTRON_STREAMING_LANGUAGES, OFFICIAL_ASR_MODELS } from './official-asr.ts'
 import { NEMO_SPEECH_CPP_SALM } from './runtimes.ts'
 import type { ModelFile } from './model-file.ts'
 import type { PinnedFile } from './store.ts'
@@ -13,7 +13,7 @@ import { tagCovers } from '../core/language.ts'
  * file in its release or a speech-LLM's decoder and encoder in the build that has SALM, or an adapter of the model's
  * official implementation with the checkpoint as it is published or of mlx-audio with an MLX conversion. A speech-LLM
  * is told `instruction` with every utterance. The transformers adapter runs a model with the code of its card that
- * `recipe` names, in the dtype the card loads it in on CUDA, in the current transformers or in 4.57; the NeMo adapter runs ReazonSpeech's model through its
+ * `recipe` names, in the dtype the card loads it in on CUDA, in the current transformers, in 4.57 or at a commit of its main branch; the NeMo adapter runs ReazonSpeech's model through its
  * package and NVIDIA's through NeMo, as `family` says, a cache-aware streaming model streamed in chunks of `chunkMs`; VibeVoice samples noise in its acoustic tokenizer, from
  * generators seeded with `seed` before each utterance.
  */
@@ -25,14 +25,14 @@ export type AsrRuntime =
   | { runtime: 'nemo-speech.cpp'; family: 'salm'; instruction: string }
   | { runtime: 'adapter'; adapter: 'qwen3-asr' }
   | { runtime: 'adapter'; adapter: 'mlx-audio-asr'; instruction: string }
-  | { runtime: 'adapter'; adapter: 'transformers-asr' | 'transformers-4-asr'; recipe: TransformersRecipe; precision: 'bf16' | 'fp16' | 'fp32'; instruction: string | null }
+  | { runtime: 'adapter'; adapter: 'transformers-asr' | 'transformers-4-asr' | 'transformers-main-asr'; recipe: TransformersRecipe; precision: 'bf16' | 'fp16' | 'fp32'; instruction: string | null }
   | { runtime: 'adapter'; adapter: 'reazonspeech-k2' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'reazonspeech' | 'parakeet' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'nemotron-streaming'; chunkMs: number }
   | { runtime: 'adapter'; adapter: 'vibevoice-asr'; seed: number }
 
 /** The code of a model card that the transformers adapter runs, as its worker names it. */
-export type TransformersRecipe = 'reazonspeech-ctc' | 'whisper' | 'moonshine' | 'granite-speech' | 'cohere-asr' | 'voxtral-realtime'
+export type TransformersRecipe = 'reazonspeech-ctc' | 'whisper' | 'moonshine' | 'granite-speech' | 'cohere-asr' | 'cohere-asr-v2' | 'voxtral-realtime'
 
 /** A speech recognition model the bench can run, with the languages its model card lists. */
 export type AsrModel = AsrRuntime & {
@@ -193,6 +193,37 @@ const NEMOTRON_TRANSCRIBE_SPEECH_CPP: readonly (readonly [string, string, number
   ['F16', 'NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-F16.gguf', 67_422_535_296, 'b99a4737eba6efc5d2d56eb294e90ee04b643a87f5e10bd8bbfda7b677ff3bc4'],
   ['Q8_0', 'NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Q8_0.gguf', 35_840_811_776, 'd348a74dad222c96f1b6c7f6a117ede9d56fbc01cfa57c4b54606934e9b1deec'],
   ['IQ4_NL', 'NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-IQ4_NL.gguf', 18_997_225_856, '9688cee08c96ee0f54c0cc1cb07856307a79097fb0088cdb8fb31de6dd26c2be']
+]
+
+/**
+ * Cohere Transcribe 2.0 and its nano model in speech.cpp, in each type of speech.cpp's files, each repository at the
+ * revision that holds them. speech.cpp is told the language, as the official adapter is, and writes verbatim.
+ */
+const COHERE_TRANSCRIBE_2_SPEECH_CPP: readonly { id: string, label: string, gguf: readonly [string, string], files: readonly (readonly [string, string, number, string])[] }[] = [
+  {
+    id: 'cohere-transcribe-2.0',
+    label: 'Cohere Transcribe 2.0',
+    gguf: ['sakasegawa/cohere-transcribe-2.0-GGUF', 'fa2209a24d328f841fa5dcc4bb4b26f88891066d'],
+    files: [
+      ['F16', 'cohere-transcribe-2.1B-v2.0-F16.gguf', 4_303_601_856, '30b03b3425be979750912f9feca47a813e44e30a4838324d5ba022dbb42a8262'],
+      ['Q8_0', 'cohere-transcribe-2.1B-v2.0-Q8_0.gguf', 2_294_619_296, '1c4cd29d85424305b0f9b0b16b730a153e36fd0dd80f1e66a0f2f120c31caf7a'],
+      ['Q6_K', 'cohere-transcribe-2.1B-v2.0-Q6_K.gguf', 1_775_632_128, 'fc4a08f48ed1f4c7c27a85b79ea7c20fd20036cd4f3bae0b7e183c7ba5c80bbe'],
+      ['Q5_K', 'cohere-transcribe-2.1B-v2.0-Q5_K.gguf', 1_491_026_240, '67b4d3e5f1bb0d3fe90db3627050397a8edf67bb7c00e507951c451a81cd6c2b'],
+      ['Q4_K', 'cohere-transcribe-2.1B-v2.0-Q4_K.gguf', 1_223_161_888, 'f211ccfaa8babe6765906848b49d4e348d40f7132cae4634ba68664f440615c2']
+    ]
+  },
+  {
+    id: 'cohere-transcribe-2.0-nano',
+    label: 'Cohere Transcribe 2.0 Nano',
+    gguf: ['sakasegawa/cohere-transcribe-2.0-nano-GGUF', '7a16c8da5790b6ba99665a89dfed51067fe332f4'],
+    files: [
+      ['F16', 'cohere-transcribe-456M-v2.0-F16.gguf', 918_262_752, '8649fb005a0d5dec74215d17cf013dfc98fbd355bbe7452e6de2d5548fc22b9d'],
+      ['Q8_0', 'cohere-transcribe-456M-v2.0-Q8_0.gguf', 493_259_520, '5c697c255404e2dfc006c96500d34db677f2c750172065f5ff1ff3ce982fc672'],
+      ['Q6_K', 'cohere-transcribe-456M-v2.0-Q6_K.gguf', 383_467_008, 'c1e78a7e01e811501870e8290df9eea3ab6c7de59826e6e3bb7399cab995bd63'],
+      ['Q5_K', 'cohere-transcribe-456M-v2.0-Q5_K.gguf', 323_258_208, '3d302912d2d61db4de9af715f36223272f968001694c5151c7d618ad4929614f'],
+      ['Q4_K', 'cohere-transcribe-456M-v2.0-Q4_K.gguf', 266_591_104, '12e2d898e7df4261f96333448478e64f96d28c9d6543a2561021d9fd79349078']
+    ]
+  }
 ]
 
 /**
@@ -444,6 +475,16 @@ export const ASR_MODELS: readonly AsrModel[] = [
     license: 'Apache-2.0'
   },
   ...(['card', 'runtimes'] as const).flatMap(nemotronTranscribe),
+  ...COHERE_TRANSCRIBE_2_SPEECH_CPP.flatMap(({ id, label, gguf, files }) => files.map(([type, file, bytes, sha256]): AsrModel => ({
+    id: `${id}-speech.cpp-${type.toLowerCase()}`,
+    label: `${label}, speech.cpp ${type}`,
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model(gguf[0], gguf[1], file, bytes, sha256)],
+    languages: COHERE_TRANSCRIBE_LANGUAGES,
+    languageHint: 'optional',
+    license: 'Apache-2.0'
+  }))),
   ...NEMOTRON_TRANSCRIBE_SPEECH_CPP.map(([type, file, bytes, sha256]): AsrModel => ({
     id: `nemotron-3.5-transcribe-30b-a4b-speech.cpp-${type.toLowerCase()}`,
     label: `Nemotron 3.5 Transcribe 30B-A4B, speech.cpp ${type}`,

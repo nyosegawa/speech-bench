@@ -227,14 +227,17 @@ model card and in the dtype the card loads it in on CUDA, under ids ending in `-
 `adapters/transformers-asr/` runs Whisper large-v3, Kotoba-Whisper v2.2 (without its pipeline's diarization and
 punctuation), Moonshine Tiny Japanese, Granite Speech 5.0 2B, Cohere Transcribe 03-2026 and Voxtral Mini 4B Realtime
 2602 in transformers, and the same worker runs ReazonSpeech's six CTC models (wav2vec 2.0, HuBERT and Zipformer, with
-the character and the BPE vocabularies) in transformers 4.57 through `adapters/transformers-4-asr/`;
+the character and the BPE vocabularies) in transformers 4.57 through `adapters/transformers-4-asr/`, and Cohere
+Transcribe 2.0 and 2.0 Nano, told the language in verbatim mode, at a commit of transformers' main branch, since no
+release of transformers has their model yet, through `adapters/transformers-main-asr/`;
 `adapters/nemo-asr/` runs ReazonSpeech NeMo v2 through ReazonSpeech's package, parakeet-tdt_ctc-0.6b-ja and DeNA's dialogue
 fine-tune of it in NeMo, and Nemotron 3.5 ASR Streaming and DeNA's Japanese fine-tune of it through NeMo's cache-aware
 streaming script, at the chunk each card's command runs (1,120 and 560 ms);
 `adapters/reazonspeech-k2/` runs reazonspeech-k2-v2 through ReazonSpeech's package on one thread of the CPU, as the
 package runs it by default; and `adapters/vibevoice-asr/` runs VibeVoice-ASR-Streaming 7B in VibeVoice, its noise
-seeded before each utterance. Cohere Transcribe is gated on Hugging Face: accept its terms there, then fetch it with
-`hf download CohereLabs/cohere-transcribe-03-2026`, and the bench takes it from Hugging Face's cache.
+seeded before each utterance. Cohere Transcribe 03-2026 is gated on Hugging Face: accept its terms there, then fetch it
+with `hf download CohereLabs/cohere-transcribe-03-2026`, and the bench takes it from Hugging Face's cache; Cohere
+Transcribe 2.0 is not gated.
 
 parakeet-tdt-0.6b-v3 and ReazonSpeech NeMo v2 also run in NVIDIA's NeMo-Speech.cpp, its `nemo-speech serve` asked
 as CrispASR is, with the utterance whole, batching off and the model's own text (docs/adr/0021). NVIDIA publishes
@@ -561,7 +564,7 @@ Every download is pinned by URL and sha256; a Hugging Face file by repository, r
 | Qwen3-ASR 1.7B and 0.6B in llama.cpp | ggml-org Q8_0, each with its audio projector |
 | parakeet-tdt-0.6b-v3, parakeet-tdt_ctc-0.6b-ja, ReazonSpeech NeMo v2 in CrispASR | cstr Q8_0 |
 | FLEURS | google/fleurs at revision 70bb2e84: ja-JP, en-US, fr-FR, de-DE, hi-IN, id-ID, it-IT, ko-KR, pt-BR and es-419 (it has no Spanish of Spain) |
-| speech.cpp | v0.11.4, its one executable `speech`, whose worker runs the synthesis and recognition models and whose `speech voice` makes voice files; v0.11.3, v0.9.2, v0.8.8, v0.8.4 and v0.8.2 too, which a plan or `SPEECH_BENCH_SPEECH_CPP=v0.11.3` names; on Linux their Vulkan builds |
+| speech.cpp | v0.13.0, its one executable `speech`, whose worker runs the synthesis and recognition models and whose `speech voice` makes voice files; v0.11.4, v0.11.3, v0.9.2, v0.8.8, v0.8.4 and v0.8.2 too, which a plan or `SPEECH_BENCH_SPEECH_CPP=v0.11.3` names; on Linux their Vulkan builds |
 | Qwen3-ASR 1.7B and 0.6B in speech.cpp | sakasegawa/Qwen3-ASR-1.7B-GGUF and sakasegawa/Qwen3-ASR-0.6B-GGUF, one Q8_0 file each with the audio encoder inside, the layout speech.cpp v0.7.0 reads |
 | parakeet-tdt-0.6b-v3, parakeet-tdt_ctc-0.6b-ja, ReazonSpeech NeMo v2 in speech.cpp | sakasegawa/parakeet-tdt-0.6b-v3-GGUF, sakasegawa/parakeet-tdt_ctc-0.6b-ja-GGUF and sakasegawa/reazonspeech-nemo-v2-GGUF, one F16 file each, the layout speech.cpp v0.7.0 reads |
 | Qwen3-TTS 0.6B and 1.7B CustomVoice | sakasegawa/Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF and sakasegawa/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF, one Q8_0 file each with the F16 codec inside, the layout speech.cpp v0.7.0 reads |
@@ -570,6 +573,7 @@ Every download is pinned by URL and sha256; a Hugging Face file by repository, r
 | Qwen3-TTS 0.6B and 1.7B CustomVoice, official | Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice at 85e237c1 and Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice at 0c0e3051, in qwen-tts at 022e286b with the packages of `adapters/qwen3-tts/uv.lock` |
 | Qwen3-ASR 0.6B and 1.7B, official | Qwen/Qwen3-ASR-0.6B at 5eb14417 and Qwen/Qwen3-ASR-1.7B at 7278e1e7, in transformers 5.18.0 with qwen-asr 0.0.6 and the packages of `adapters/qwen3-asr/uv.lock` |
 | Whisper, Kotoba-Whisper, Moonshine, Granite Speech, Cohere Transcribe and Voxtral Realtime, official | openai/whisper-large-v3 at 06f233fe, kotoba-tech/kotoba-whisper-v2.2 at 9d33482a, moonshine-ai/moonshine-tiny-ja at 02ca41b3, ibm-granite/granite-speech-5.0-2b at c684620b, CohereLabs/cohere-transcribe-03-2026 at d552dadc and mistralai/Voxtral-Mini-4B-Realtime-2602 at 2769294d, in transformers 5.22.0 with the packages of `adapters/transformers-asr/uv.lock` |
+| Cohere Transcribe 2.0 and 2.0 Nano, official | CohereLabs/cohere-transcribe-2.0 at 48365bd7 and CohereLabs/cohere-transcribe-2.0-nano at 5c711e69, in transformers at 1c5aa9c0 of its main branch with the packages of `adapters/transformers-main-asr/uv.lock` |
 | ReazonSpeech's CTC models, official | reazon-research's japanese-wav2vec2-base-rs35kh, japanese-wav2vec2-large-rs35kh, japanese-hubert-base-k2-rs35kh, japanese-zipformer-base-k2-rs35kh and the last two's `-bpe` models, at the revisions `src/catalog/official-asr.ts` pins, in transformers 4.57.6 with the packages of `adapters/transformers-4-asr/uv.lock` |
 | ReazonSpeech NeMo v2 and parakeet-tdt_ctc-0.6b-ja, official | reazon-research/reazonspeech-nemo-v2 at 33693408 through reazonspeech-nemo-asr at 2d4d4762, and nvidia/parakeet-tdt_ctc-0.6b-ja at 44edb27e, in NeMo 3.0.0 with the packages of `adapters/nemo-asr/uv.lock` |
 | DeNA's dialogue fine-tunes and Nemotron 3.5 ASR Streaming, official | dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue at 839ce250, nvidia/nemotron-3.5-asr-streaming-0.6b at ea30d66d and dena-ai/nemotron-3.5-asr-streaming-0.6b-ja-dialogue at 066a0579, in the same NeMo |
