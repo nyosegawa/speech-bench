@@ -107,14 +107,14 @@ const speechCppSpec = (version: string, sha256: Readonly<Record<PlatformKey, str
 
 /**
  * speech.cpp's one executable, `speech`, with the library linked in: `speech worker` runs Qwen3-TTS, Irodori-TTS,
- * Fish Audio Drama 3, Qwen3-ASR, Nemotron 3.5 Transcribe and the FastConformer models behind the worker protocol,
- * `speech voice` makes voice files and `speech info` reads a model file. 0.11.4 is the first release that reads DeNA's
- * dialogue fine-tunes and Nemotron 3.5 ASR Streaming's files.
+ * Fish Audio Drama 3, Qwen3-ASR, Nemotron 3.5 Transcribe, Cohere Transcribe and the FastConformer models behind the
+ * worker protocol, `speech voice` makes voice files and `speech info` reads a model file. 0.13.0 is the first release
+ * that reads Cohere Transcribe 2.0's files.
  */
-export const SPEECH_CPP: RuntimeSpec = speechCppSpec('0.11.4', {
-  'darwin-arm64': 'b7ea49fdc783b91e3f1c32852faec2dc36d9f2e2983d2a656a93fa66973b31b2',
-  'win32-x64': '9c3cfd6322824d9bb53637ebb3dc07dea8ff97aaac29f8db1a33d3bc1a785827',
-  'linux-x64': '816164cf840d3863f0af1379b9fbd062f4396a45b1db1550df89bf3ffa50d395'
+export const SPEECH_CPP: RuntimeSpec = speechCppSpec('0.13.0', {
+  'darwin-arm64': '6ca6ae7d317f6ae3827f0b6b3537e186ca4a71f95e6dc767d674e2316f9b4975',
+  'win32-x64': 'c617578bf2d595db8eab1f992da1ca971cbfa6c6acb8a261d1419fd6155fe0d8',
+  'linux-x64': '6d9bd65c83874e733a42300c7e42c0a72822c7eb3dcbf4a6fa4e6f835690f361'
 })
 
 /**
@@ -123,6 +123,12 @@ export const SPEECH_CPP: RuntimeSpec = speechCppSpec('0.11.4', {
  */
 export const SPEECH_CPP_RELEASES: readonly RuntimeSpec[] = [
   SPEECH_CPP,
+  // 0.11.4 is the first release that reads DeNA's dialogue fine-tunes and Nemotron 3.5 ASR Streaming's files.
+  speechCppSpec('0.11.4', {
+    'darwin-arm64': 'b7ea49fdc783b91e3f1c32852faec2dc36d9f2e2983d2a656a93fa66973b31b2',
+    'win32-x64': '9c3cfd6322824d9bb53637ebb3dc07dea8ff97aaac29f8db1a33d3bc1a785827',
+    'linux-x64': '816164cf840d3863f0af1379b9fbd062f4396a45b1db1550df89bf3ffa50d395'
+  }),
   // 0.11.3 keeps the activations of language models' FFN down projections in float32's range, which on Vulkan moves
   // those products off NVIDIA's cooperative matrix 2 kernels.
   speechCppSpec('0.11.3', {
