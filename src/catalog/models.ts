@@ -21,7 +21,7 @@ import { tagCovers } from '../core/language.ts'
 export type AsrRuntime =
   | { runtime: 'llama-server' }
   | { runtime: 'crispasr'; backend: string }
-  | { runtime: 'speech.cpp'; decoding: 'greedy' | null }
+  | { runtime: 'speech.cpp'; decoding: 'greedy' | 'beam' | null }
   | { runtime: 'nemo-speech.cpp'; family: 'fastconformer' }
   | { runtime: 'nemo-speech.cpp'; family: 'salm'; instruction: string }
   | { runtime: 'adapter'; adapter: 'qwen3-asr' }
@@ -226,6 +226,30 @@ const COHERE_TRANSCRIBE_2_SPEECH_CPP: readonly { id: string, label: string, gguf
       ['Q4_K', 'cohere-transcribe-456M-v2.0-Q4_K.gguf', 266_591_104, '12e2d898e7df4261f96333448478e64f96d28c9d6543a2561021d9fd79349078']
     ]
   }
+]
+
+/** KLab-ASR v1.0 in speech.cpp, in each type of speech.cpp's files, at the revision of the repository that holds them. */
+const KLAB_ASR_SPEECH_CPP = ['sakasegawa/KLab-ASR-v1.0-GGUF', '103eb276e5725a77249b2feefb58e19584fb2c72'] as const
+const KLAB_ASR_SPEECH_CPP_FILES: readonly (readonly [string, string, number, string])[] = [
+  ['F16', 'KLab-ASR-613M-v1.0-F16.gguf', 1_227_035_840, 'aab1d2027f5e3c6fde8af5d955a2b4894b34abee53a93ff78831be71c594e9c1'],
+  ['Q8_0', 'KLab-ASR-613M-v1.0-Q8_0.gguf', 653_036_544, 'cfc5b05aa860d9bf3d19b97d784c1c3b240d958149068969bf54b9f4463688e1'],
+  ['Q6_K', 'KLab-ASR-613M-v1.0-Q6_K.gguf', 504_753_376, '15f4d6185214bae63cc8525a11fbeb582af4e8b3d89d559efbbc47442db4ae00'],
+  ['Q5_K', 'KLab-ASR-613M-v1.0-Q5_K.gguf', 423_436_800, '45294bde8f75f085d630319f148b9aa77f207e420e25666f5077dafb68f4b9eb'],
+  ['Q4_K', 'KLab-ASR-613M-v1.0-Q4_K.gguf', 346_903_552, '8442312fa210428e40bee0e3902a4cc1e8bbe7446288126e350f7b4c29deffa4']
+]
+
+/**
+ * Kanaria v1.0 in speech.cpp, in each type of speech.cpp's files, at the revision of the repository that holds them.
+ * Each file is measured in both decodings speech.cpp offers for it: greedy, as the card's example decodes, and the
+ * beam search of Parakeet's Parapper, whose width of 4 the file holds.
+ */
+const KANARIA_SPEECH_CPP = ['sakasegawa/kanaria-GGUF', '45114f2b6b350fb24e693a432085affdac7cf249'] as const
+const KANARIA_SPEECH_CPP_FILES: readonly (readonly [string, string, number, string])[] = [
+  ['F16', 'Kanaria-262M-v1.0-F16.gguf', 526_046_624, 'b4ce88e8a99b36e66c9a45de17b4123d4b74c972da5e5bc17aa580ebc49e5d05'],
+  ['Q8_0', 'Kanaria-262M-v1.0-Q8_0.gguf', 281_774_656, '733435c6e149bd9085386d4510ae6d8d2f69c59b1c98bbc677d198e387050e01'],
+  ['Q6_K', 'Kanaria-262M-v1.0-Q6_K.gguf', 226_536_128, 'cda72ad6247e3c95898c4d23021c2d552f78d4e092da8b7e6127a113b09b3ed6'],
+  ['Q5_K', 'Kanaria-262M-v1.0-Q5_K.gguf', 196_244_032, 'e071b8a71d29c236931102d4b72a0afba687502fe84c6d00ee3931e1c1c7bcf8'],
+  ['Q4_K', 'Kanaria-262M-v1.0-Q4_K.gguf', 167_733_824, 'bb2756a205bffc6af81e80aa6ca62c8415c28dae650f1a9ca690767345382fa2']
 ]
 
 /**
@@ -485,6 +509,26 @@ export const ASR_MODELS: readonly AsrModel[] = [
     files: [model(gguf[0], gguf[1], file, bytes, sha256)],
     languages: COHERE_TRANSCRIBE_LANGUAGES,
     languageHint: 'optional',
+    license: 'Apache-2.0'
+  }))),
+  ...KLAB_ASR_SPEECH_CPP_FILES.map(([type, file, bytes, sha256]): AsrModel => ({
+    id: `klab-asr-v1.0-speech.cpp-${type.toLowerCase()}`,
+    label: `KLab-ASR v1.0, speech.cpp ${type}`,
+    runtime: 'speech.cpp',
+    decoding: null,
+    files: [model(KLAB_ASR_SPEECH_CPP[0], KLAB_ASR_SPEECH_CPP[1], file, bytes, sha256)],
+    languages: ['ja'],
+    languageHint: 'none',
+    license: 'CC-BY-NC-4.0'
+  })),
+  ...KANARIA_SPEECH_CPP_FILES.flatMap(([type, file, bytes, sha256]) => (['greedy', 'beam'] as const).map((decoding): AsrModel => ({
+    id: `kanaria-v1.0-speech.cpp-${type.toLowerCase()}${decoding === 'beam' ? '-beam' : ''}`,
+    label: `Kanaria v1.0, speech.cpp ${type}${decoding === 'beam' ? ', beam search' : ''}`,
+    runtime: 'speech.cpp',
+    decoding,
+    files: [model(KANARIA_SPEECH_CPP[0], KANARIA_SPEECH_CPP[1], file, bytes, sha256)],
+    languages: ['ja'],
+    languageHint: 'none',
     license: 'Apache-2.0'
   }))),
   ...NEMOTRON_TRANSCRIBE_SPEECH_CPP.map(([type, file, bytes, sha256]): AsrModel => ({
