@@ -3,8 +3,8 @@ import type { PinnedFile } from './store.ts'
 
 /**
  * The checkpoints of the speech recognition models measured in their official implementations through the
- * transformers, NeMo, ReazonSpeech k2 and VibeVoice adapters, each at the revision its files are pinned to, and their
- * entries.
+ * transformers, NeMo, ReazonSpeech k2, Kanaria and VibeVoice adapters, each at the revision its files are pinned to, and
+ * their entries.
  */
 
 const checkpoint = (repo: string, revision: string, files: readonly [string, number, string][]): PinnedFile[] =>
@@ -167,6 +167,22 @@ const REAZONSPEECH_K2 = checkpoint('reazon-research/reazonspeech-k2-v2', '291488
   ['joiner-epoch-99-avg-1.onnx', 10_720_115, 'd38a81d1191c9ed6de6a1719503692e07e3e973e2364adde0abae5eaaded1174'],
   ['tokens.txt', 45_754, '2c3ac659818a48a0c04010e0593bbc4d7c8a24a054340b01131499c05fd52def']
 ])
+/**
+ * Kanaria v1.0 at the commit of its tag v1.0, which the card's commands name: the files the card's example reads, with
+ * the FP32 encoder or the INT8 one, and the example itself, which the adapter runs.
+ */
+const kanaria = (encoder: [string, number, string]): PinnedFile[] => checkpoint('Parakeet-Inc/kanaria', 'fcacf1edea2ba8d3446a0bf5968a8c6e721dca7d', [
+  ['examples/v1_0/python/recognize.py', 3_427, '2ba79b23b2e8f443e64eab7290669df8a60bdf7425e82083783fa3f90db3d696'],
+  ['onnx/v1_0/decoder.onnx', 11_796_276, 'c707b1ec5a984187731492ffe7fdcf71d07c3100d00994df95407dd0814b456b'],
+  encoder,
+  ['onnx/v1_0/joiner.onnx', 10_748_942, 'd5adbd7cc44de800307c89b55dfc3f6aa7888b071c553e367618c563d5f9071e'],
+  ['onnx/v1_0/tokens.txt', 45_861, '591d1ef10411dda0bda1d01c3d7f17d3e6b9bdf4127b617186fae724fd1ba254']
+])
+const KANARIA_FP32 = kanaria(['onnx/v1_0/encoder.onnx', 1_031_438_346, '423067bc6402049ef88d61e3131940fc4024e103fd23491db249660bda2d5364'])
+const KANARIA_Q8 = kanaria(['onnx/v1_0/encoder.q8.onnx', 264_416_316, '462b7554baad4a64ec9272cfe5126904c296c5be7e6ca6ada9aa4709d33af115'])
+const KLAB_ASR = checkpoint('TUT-SLP-lab/KLab-ASR-v1.0', '558b8782878e52f3405bbf4347846ad752acf875', [
+  ['KLab-ASR-v1.0.nemo', 2_451_927_040, 'c52628817857a2106a3380d518a925f6d2173cdd1d2a225307f3a5d840d52cd8']
+])
 const PARAKEET_JA = checkpoint('nvidia/parakeet-tdt_ctc-0.6b-ja', '44edb27eea9317daf89333e75eb830db4b1cc298', [
   ['parakeet-tdt_ctc-0.6b-ja.nemo', 2_490_951_680, 'a2ed2aab9c82cce4e9b699dca669184d7525c7b5e1eb8c3f7b789421bc3637e8']
 ])
@@ -227,9 +243,9 @@ const reazonSpeechCtc = (id: string, label: string, files: PinnedFile[]): AsrMod
 /**
  * ReazonSpeech's CTC models, Whisper large-v3, Kotoba-Whisper v2.2, Moonshine Tiny Japanese, Granite Speech 5.0,
  * Cohere Transcribe 03-2026 and 2.0 and Voxtral Realtime in transformers, ReazonSpeech's k2 model in its package,
- * ReazonSpeech NeMo v2 and parakeet-tdt_ctc-0.6b-ja, DeNA's dialogue fine-tune of it and Nemotron 3.5 ASR Streaming
- * with DeNA's fine-tune in NeMo, and VibeVoice-ASR-Streaming in VibeVoice, each in the precision its card runs it in on
- * CUDA.
+ * Kanaria in its card's example, ReazonSpeech NeMo v2, parakeet-tdt_ctc-0.6b-ja, DeNA's dialogue fine-tune of it,
+ * KLab-ASR and Nemotron 3.5 ASR Streaming with DeNA's fine-tune in NeMo, and VibeVoice-ASR-Streaming in VibeVoice, each
+ * in the precision its card runs it in on CUDA, or on the CPU where its card runs it there.
  */
 export const OFFICIAL_ASR_MODELS: readonly AsrModel[] = [
   reazonSpeechCtc('japanese-wav2vec2-base-rs35kh', 'japanese-wav2vec2-base-rs35kh', WAV2VEC2_BASE),
@@ -249,9 +265,13 @@ export const OFFICIAL_ASR_MODELS: readonly AsrModel[] = [
   { id: 'cohere-transcribe-2.0-nano-official', label: 'Cohere Transcribe 2.0 Nano, official BF16', runtime: 'adapter', adapter: 'transformers-main-asr', recipe: 'cohere-asr-v2', precision: 'bf16', instruction: null, files: COHERE_TRANSCRIBE_2_NANO, languages: COHERE_TRANSCRIBE_LANGUAGES, languageHint: 'optional', license: 'Apache-2.0' },
   { id: 'voxtral-mini-4b-realtime-2602-official', label: 'Voxtral Mini 4B Realtime 2602, official BF16', runtime: 'adapter', adapter: 'transformers-asr', recipe: 'voxtral-realtime', precision: 'bf16', instruction: null, files: VOXTRAL_REALTIME, languages: ['en', 'fr', 'es', 'de', 'ru', 'zh', 'ja', 'it', 'pt', 'nl', 'ar', 'hi', 'ko'], languageHint: 'none', license: 'Apache-2.0' },
   { id: 'reazonspeech-k2-v2-official', label: 'ReazonSpeech k2 v2, official FP32 on the CPU', runtime: 'adapter', adapter: 'reazonspeech-k2', files: REAZONSPEECH_K2, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },
+  // Kanaria's example runs on the CPU alone, the encoder on four threads; its card's command takes the INT8 encoder.
+  { id: 'kanaria-v1.0-official', label: 'Kanaria v1.0, official FP32 on the CPU', runtime: 'adapter', adapter: 'kanaria', encoder: 'fp32', files: KANARIA_FP32, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },
+  { id: 'kanaria-v1.0-official-q8', label: 'Kanaria v1.0, official INT8 encoder on the CPU', runtime: 'adapter', adapter: 'kanaria', encoder: 'q8', files: KANARIA_Q8, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },
   { id: 'reazonspeech-nemo-v2-official', label: 'ReazonSpeech NeMo v2, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'reazonspeech', files: REAZONSPEECH_NEMO, languages: ['ja'], languageHint: 'none', license: 'Apache-2.0' },
   { id: 'parakeet-tdt_ctc-0.6b-ja-official', label: 'parakeet-tdt_ctc-0.6b-ja, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'parakeet', files: PARAKEET_JA, languages: ['ja'], languageHint: 'none', license: 'CC-BY-4.0' },
   { id: 'parakeet-tdt_ctc-0.6b-ja-dialogue-official', label: 'parakeet-tdt_ctc-0.6b-ja-dialogue, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'parakeet', files: PARAKEET_JA_DIALOGUE, languages: ['ja'], languageHint: 'none', license: 'CC-BY-4.0' },
+  { id: 'klab-asr-v1.0-official', label: 'KLab-ASR v1.0, official FP32', runtime: 'adapter', adapter: 'nemo-asr', family: 'klab-asr', files: KLAB_ASR, languages: ['ja'], languageHint: 'none', license: 'CC-BY-NC-4.0' },
   // Streamed at the chunk of each card's command: [56,13], 1,120 ms, for NVIDIA's, and [56,6], 560 ms, for DeNA's.
   { id: 'nemotron-3.5-asr-streaming-0.6b-official', label: 'Nemotron 3.5 ASR Streaming 0.6B, official FP32, 1,120 ms chunks', runtime: 'adapter', adapter: 'nemo-asr', family: 'nemotron-streaming', chunkMs: 1120, files: NEMOTRON_STREAMING, languages: NEMOTRON_STREAMING_LANGUAGES, languageHint: 'optional', license: 'OpenMDW-1.1' },
   { id: 'nemotron-3.5-asr-streaming-0.6b-ja-dialogue-official', label: 'Nemotron 3.5 ASR Streaming 0.6B ja dialogue, official FP32, 560 ms chunks', runtime: 'adapter', adapter: 'nemo-asr', family: 'nemotron-streaming', chunkMs: 560, files: NEMOTRON_STREAMING_JA_DIALOGUE, languages: ['ja'], languageHint: 'optional', license: 'OpenMDW-1.1' },

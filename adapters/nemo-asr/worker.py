@@ -1,7 +1,7 @@
 """Models of NVIDIA NeMo as their official code runs them, behind speech.cpp's worker protocol 3, so that the bench
 measures the originals the way it measures their ports.
 
-usage: worker.py --model FILE --family reazonspeech|parakeet --device mps|cuda
+usage: worker.py --model FILE --family reazonspeech|parakeet|klab-asr --device mps|cuda
        worker.py --model FILE --family nemotron-streaming --chunk-ms MS --languages TAGS --device mps|cuda
 
 FILE is the model's .nemo file as its Hugging Face repository publishes it, restored with NeMo's restore_from(), which
@@ -14,6 +14,9 @@ it with the file's decoding, ALSD beam search of width 4, and reads the text fro
 `parakeet` is nvidia/parakeet-tdt_ctc-0.6b-ja, or a fine-tune of it, as its model card runs it: NeMo's transcribe() of
 one utterance with the model's default decoder, TDT, decoded greedily as the file says.
 
+`klab-asr` is TUT-SLP-lab/KLab-ASR-v1.0 as its model card runs it with NeMo alone: restore_from() and eval(), then
+NeMo's transcribe() of one utterance, decoded greedily by the CTC decoding the file sets.
+
 `nemotron-streaming` is nvidia/nemotron-3.5-asr-streaming-0.6b, or a fine-tune of it, as its model card runs it: NeMo's
 examples/asr/asr_cache_aware_streaming/speech_to_text_cache_aware_streaming_infer.py streaming one utterance with
 att_context_size [56, r], r + 1 frames of 80 ms being the --chunk-ms the catalog gives, the prompt of the request's
@@ -21,7 +24,8 @@ language and strip_lang_tags true. --languages lists the BCP 47 languages it is 
 
 All run in FP32, the dtype of the files, in which NeMo computes. A recognition request is its audio in `chunk` messages
 of base64 16-bit PCM numbered from 0, then `transcribe` with `sample_rate` and, optionally, `language` as a BCP 47 tag,
-which ReazonSpeech and parakeet only check, since they transcribe Japanese alone, and which Nemotron is prompted with.
+which ReazonSpeech, parakeet and KLab-ASR only check, since they transcribe Japanese alone, and which Nemotron is
+prompted with.
 """
 
 import argparse
@@ -42,7 +46,7 @@ sys.stdout = sys.stderr
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
-from nemo.collections.asr.models import ASRModel, EncDecHybridRNNTCTCBPEModel, EncDecRNNTBPEModel  # noqa: E402
+from nemo.collections.asr.models import EncDecCTCModelBPE, EncDecHybridRNNTCTCBPEModel, EncDecRNNTBPEModel  # noqa: E402
 from nemo.collections.asr.models.rnnt_bpe_models_prompt import EncDecRNNTBPEModelWithPrompt  # noqa: E402
 from nemo.collections.asr.parts.submodules.rnnt_decoding import RNNTDecodingConfig  # noqa: E402
 from nemo.collections.asr.parts.utils.streaming_utils import CacheAwareStreamingAudioBuffer  # noqa: E402
@@ -150,6 +154,22 @@ class Parakeet:
         return hypothesis.text
 
 
+class KLabAsr:
+    """TUT-SLP-lab/KLab-ASR-v1.0 as its model card runs it with NeMo alone, given the audio as an array rather than a
+    WAVE file's path, as Parakeet is."""
+
+    languages = ["ja"]
+
+    def __init__(self, path, device, args):
+        self.model = restore(EncDecCTCModelBPE, path, device).eval()
+
+    def transcribe(self, samples, rate, language):
+        if rate != SAMPLE_RATE:
+            raise RequestError("invalid_argument", "sample_rate", f"the model hears {SAMPLE_RATE} Hz audio, not {rate} Hz")
+        [hypothesis] = self.model.transcribe([samples])
+        return hypothesis.text
+
+
 class NemotronStreaming:
     """nvidia/nemotron-3.5-asr-streaming-0.6b as its model card runs it, through perform_streaming() of NeMo's cache-aware
     streaming script for one utterance, given the audio as an array rather than a manifest of files. The script's
@@ -205,7 +225,7 @@ class NemotronStreaming:
         return "" if transcribed is None else transcribed[0].text
 
 
-FAMILIES = {"reazonspeech": ReazonSpeech, "parakeet": Parakeet, "nemotron-streaming": NemotronStreaming}
+FAMILIES = {"reazonspeech": ReazonSpeech, "parakeet": Parakeet, "klab-asr": KLabAsr, "nemotron-streaming": NemotronStreaming}
 
 
 def model_info(recognizer, device):

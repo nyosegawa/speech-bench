@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { modelCovers, VAD_MODEL, type AsrModel } from '../catalog/models.ts'
 import type { UtteranceSet } from '../datasets/item.ts'
-import { coldCopies } from '../catalog/cold-copy.ts'
+import { coldCopies, commonFolder } from '../catalog/cold-copy.ts'
 import { ensureModelFile, type ModelFile } from '../catalog/model-file.ts'
 import { checkpointOrigin, convertedSha256 } from '../catalog/convert.ts'
 import { CrispAsr } from '../engines/crispasr.ts'
@@ -13,7 +13,7 @@ import { speechWorkerCommand } from '../engines/worker.ts'
 import { WorkerAsr } from '../engines/worker-asr.ts'
 import { VoiceDetector } from '../engines/voice-activity.ts'
 import { gpuDevice, machineInfo, platformKey, torchDevice } from '../core/platform.ts'
-import { adapterCommand, adapterVersion, MLX_AUDIO_ASR_ADAPTER, NEMO_ASR_ADAPTER, QWEN3_ASR_ADAPTER, REAZONSPEECH_K2_ADAPTER, syncAdapter, TRANSFORMERS_4_ASR_ADAPTER, TRANSFORMERS_ASR_ADAPTER, TRANSFORMERS_MAIN_ASR_ADAPTER, VIBEVOICE_ASR_ADAPTER, type Adapter } from '../engines/adapter.ts'
+import { adapterCommand, adapterVersion, KANARIA_ADAPTER, MLX_AUDIO_ASR_ADAPTER, NEMO_ASR_ADAPTER, QWEN3_ASR_ADAPTER, REAZONSPEECH_K2_ADAPTER, syncAdapter, TRANSFORMERS_4_ASR_ADAPTER, TRANSFORMERS_ASR_ADAPTER, TRANSFORMERS_MAIN_ASR_ADAPTER, VIBEVOICE_ASR_ADAPTER, type Adapter } from '../engines/adapter.ts'
 import { RESULT_FORMAT, type AsrRunRecord, type ModelRecord, type NewPreparation, type UtteranceRecord } from './result-file/format.ts'
 import { RuntimeWatch } from './watch.ts'
 import { resultText } from './result-file/file.ts'
@@ -121,6 +121,9 @@ export function adapterAsr(model: Extract<AsrModel, { runtime: 'adapter' }>, fil
     }
     case 'reazonspeech-k2':
       return { adapter: REAZONSPEECH_K2_ADAPTER, args: ['--model', folderOf('tokens.txt')], loadOptions: { device: 'cpu', precision: 'fp32', threads: '1' } }
+    case 'kanaria':
+      // The example runs the encoder on four threads, and the decoder and the joiner on one.
+      return { adapter: KANARIA_ADAPTER, args: ['--model', commonFolder(files), '--encoder', model.encoder], loadOptions: { device: 'cpu', precision: model.encoder, threads: '4' } }
     case 'nemo-asr': {
       const device = torchDevice()
       const args = ['--model', files[0]!, '--family', model.family, '--device', device]

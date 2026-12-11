@@ -1,0 +1,19 @@
+[project]
+name = "speech-bench-kanaria"
+version = "0"
+description = "Kanaria's ONNX models run by its model card's example, examples/v1_0/python/recognize.py, behind speech.cpp's worker protocol, for speech-bench"
+requires-python = ">=3.12,<3.13"
+# The packages and versions of the example's requirements.txt.
+dependencies = [
+  "kaldi-native-fbank==1.23.0",
+  "numpy>=1.26,<3",
+  "onnxruntime==1.24.4",
+  "scipy>=1.13,<2",
+  "soundfile==0.13.1",
+]
+
+[tool.uv]
+# The lock file is made and run with uv 0.11; older releases are not checked against it.
+required-version = ">=0.11"
+package = false
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'", "sys_platform == 'linux' and platform_machine == 'x86_64'"]

@@ -71,8 +71,14 @@ export const TRANSFORMERS_MAIN_ASR_ADAPTER: Adapter = { id: 'transformers-main-a
 export const REAZONSPEECH_K2_ADAPTER: Adapter = { id: 'reazonspeech-k2', implementation: 'reazonspeech-k2-asr', script: 'worker.py' }
 
 /**
- * NeMo for ReazonSpeech NeMo v2, through ReazonSpeech's own package, and for parakeet-tdt_ctc-0.6b-ja: the release of
- * NeMo is the version, as the code that runs both.
+ * Kanaria's ONNX models run by its model card's example, which is pinned with the models: the release of ONNX Runtime
+ * that the example's requirements pin is the version, as the code that runs the models.
+ */
+export const KANARIA_ADAPTER: Adapter = { id: 'kanaria', implementation: 'onnxruntime', script: 'worker.py' }
+
+/**
+ * NeMo for ReazonSpeech NeMo v2, through ReazonSpeech's own package, and for the other NeMo models: the release of NeMo
+ * is the version, as the code that runs them.
  */
 export const NEMO_ASR_ADAPTER: Adapter = { id: 'nemo-asr', implementation: 'nemo_toolkit', script: 'worker.py' }
 

@@ -1,7 +1,7 @@
 # A recognition model without a port runs in the code its card gives
 
 The Japanese recognition models speech.cpp does not run, and two it runs whose official code the bench had not, are
-measured in their official implementations through four adapters, each from its checkpoint pinned as the repository
+measured in their official implementations through five adapters, each from its checkpoint pinned as the repository
 publishes it (`src/catalog/official-asr.ts`). Every model runs the code of its card, in the dtype the card loads it in
 on CUDA, with PyTorch's own attention where a card asks for FlashAttention 2 (docs/adr/0012), decoding as the card
 decodes, which is greedy for all of them but ReazonSpeech NeMo v2, whose file sets ALSD beam search of width 4. A model
@@ -21,11 +21,17 @@ that can be told the language is told it, as every other runtime of the bench is
   do, with their TDT decoder, and Nemotron 3.5 ASR Streaming and DeNA's Japanese fine-tune of it as their cards do:
   through `perform_streaming()` of NeMo's cache-aware streaming script, one utterance at a time, at the chunk of each
   card's command, told the language by its prompt (the first locale the card lists for it) and with the language tags
-  stripped. Each file is given to NeMo's `restore_from()`, which is what `from_pretrained()` runs on the file it
-  downloads.
+  stripped. It runs KLab-ASR v1.0 as its card runs it with NeMo alone, `transcribe()` of one utterance with the CTC
+  decoding its file sets, which is greedy. Each file is given to NeMo's `restore_from()`, which is what
+  `from_pretrained()` runs on the file it downloads.
 - **ReazonSpeech k2** (`adapters/reazonspeech-k2/`) runs reazonspeech-k2-v2 through ReazonSpeech's package, with the
   recognizer its `load_model()` makes by default: the FP32 files, greedy search, one thread and the CPU, which is the
   device it takes unless told another and the one PyPI's sherpa-onnx runs on.
+- **Kanaria** (`adapters/kanaria/`) runs Kanaria v1.0, which is published as ONNX models alone, through its card's
+  example, `examples/v1_0/python/recognize.py`, pinned with the models, in ONNX Runtime on the CPU as the example
+  runs it: the encoder on four threads, the decoder and the joiner on one, and greedy decoding. Its `recognize()`
+  makes the three sessions anew for every file; the adapter makes them once while it loads and hands them to it.
+  Both encoders the repository publishes are measured: the INT8 one the card's command takes, and the FP32 one.
 - **VibeVoice** (`adapters/vibevoice-asr/`) runs VibeVoice-ASR-Streaming 7B as its file demo runs a file, the whole
   utterance through `streaming_generate()` at the chunk and lookahead of the checkpoint, its text without the speaker
   labels and tags the model writes.
