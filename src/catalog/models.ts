@@ -15,7 +15,8 @@ import { tagCovers } from '../core/language.ts'
  * is told `instruction` with every utterance. The transformers adapter runs a model with the code of its card that
  * `recipe` names, in the dtype the card loads it in on CUDA, in the current transformers, in 4.57 or at a commit of its main branch; the NeMo adapter runs ReazonSpeech's model through its
  * package and the others through NeMo, as `family` says, a cache-aware streaming model streamed in chunks of `chunkMs`; Kanaria's example runs its
- * FP32 encoder or its INT8 one, as `encoder` names it as the example's flag does; VibeVoice samples noise in its acoustic tokenizer, from
+ * FP32 encoder or its INT8 one, as `encoder` names it as the example's flag does, on the audio with the silence Parakeet's Parapper adds
+ * around an utterance where `edges` says; VibeVoice samples noise in its acoustic tokenizer, from
  * generators seeded with `seed` before each utterance.
  */
 export type AsrRuntime =
@@ -28,7 +29,7 @@ export type AsrRuntime =
   | { runtime: 'adapter'; adapter: 'mlx-audio-asr'; instruction: string }
   | { runtime: 'adapter'; adapter: 'transformers-asr' | 'transformers-4-asr' | 'transformers-main-asr'; recipe: TransformersRecipe; precision: 'bf16' | 'fp16' | 'fp32'; instruction: string | null }
   | { runtime: 'adapter'; adapter: 'reazonspeech-k2' }
-  | { runtime: 'adapter'; adapter: 'kanaria'; encoder: 'fp32' | 'q8' }
+  | { runtime: 'adapter'; adapter: 'kanaria'; encoder: 'fp32' | 'q8'; edges: boolean }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'reazonspeech' | 'parakeet' | 'klab-asr' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'nemotron-streaming'; chunkMs: number }
   | { runtime: 'adapter'; adapter: 'vibevoice-asr'; seed: number }

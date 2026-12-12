@@ -123,7 +123,11 @@ export function adapterAsr(model: Extract<AsrModel, { runtime: 'adapter' }>, fil
       return { adapter: REAZONSPEECH_K2_ADAPTER, args: ['--model', folderOf('tokens.txt')], loadOptions: { device: 'cpu', precision: 'fp32', threads: '1' } }
     case 'kanaria':
       // The example runs the encoder on four threads, and the decoder and the joiner on one.
-      return { adapter: KANARIA_ADAPTER, args: ['--model', commonFolder(files), '--encoder', model.encoder], loadOptions: { device: 'cpu', precision: model.encoder, threads: '4' } }
+      return {
+        adapter: KANARIA_ADAPTER,
+        args: ['--model', commonFolder(files), '--encoder', model.encoder, ...(model.edges ? ['--edges'] : [])],
+        loadOptions: { device: 'cpu', precision: model.encoder, threads: '4', ...(model.edges ? { edges: 'parapper' } : {}) }
+      }
     case 'nemo-asr': {
       const device = torchDevice()
       const args = ['--model', files[0]!, '--family', model.family, '--device', device]

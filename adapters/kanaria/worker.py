@@ -1,7 +1,7 @@
 """Kanaria v1.0 as its model card's example, examples/v1_0/python/recognize.py, runs it, behind speech.cpp's worker
 protocol 3, so that the bench measures it the way it measures the other runtimes.
 
-usage: worker.py --model FOLDER --encoder fp32|q8
+usage: worker.py --model FOLDER --encoder fp32|q8 [--edges]
 
 FOLDER holds Parakeet-Inc/kanaria as its repository publishes it at one revision: the example under
 examples/v1_0/python/ and, under onnx/v1_0/, the encoder the example's --encoder names (encoder.onnx for fp32,
@@ -15,6 +15,12 @@ A recognition request is its audio in `chunk` messages of base64 16-bit PCM numb
 `sample_rate` and, optionally, `language` as a BCP 47 tag, which the model only checks. The audio reaches recognize()
 as a 16-bit WAVE file in memory at the request's rate, which the example reads and resamples to 16 kHz as it reads a
 file. The example refuses an utterance outside 0.09 to 60 s, and the request then fails with its message.
+
+With --edges the example hears each utterance as Parakeet's Parapper (MIT) gives it to Kanaria in its offline
+transcription, which Parakeet says the model needs and the example of v1.0 leaves out: 320 ms of zeros on either side
+and the first and last 10 ms of the audio faded linearly in and out, in float32 (prepare_asr_input_audio() of
+crates/parapper-stt-engine/src/transcription/preprocess.rs at Parapper-ASR's commit 88f91f47), at the request's rate,
+in a WAVE file of float32 samples.
 """
 
 import argparse
@@ -65,18 +71,31 @@ def whole(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def wave(samples, rate):
-    """The samples as a 16-bit WAVE file in memory, which the example reads where it reads a file's path."""
+def wave(samples, rate, subtype="PCM_16"):
+    """The samples as a WAVE file in memory, which the example reads where it reads a file's path."""
     file = io.BytesIO()
-    soundfile.write(file, samples, rate, format="WAV", subtype="PCM_16")
+    soundfile.write(file, samples, rate, format="WAV", subtype=subtype)
     file.seek(0)
     return file
+
+
+EDGE_SILENCE_MS = 320
+EDGE_FADE_MS = 10
+
+
+def with_edges(samples, rate):
+    """16-bit `samples` as float32 with Parapper's silence and fades around them."""
+    audio = samples.astype(np.float32) / np.float32(32768)
+    edge, fade = rate * EDGE_SILENCE_MS // 1000, min(rate * EDGE_FADE_MS // 1000, audio.size)
+    audio[:fade] *= np.arange(fade, dtype=np.float32) / np.float32(fade)
+    audio[audio.size - fade :] *= (np.float32(fade) - np.arange(fade, dtype=np.float32)) / np.float32(fade)
+    return np.concatenate([np.zeros(edge, np.float32), audio, np.zeros(edge, np.float32)])
 
 
 class Kanaria:
     """The example as a module, whose session() hands recognize() the sessions it made while loading."""
 
-    def __init__(self, folder, encoder):
+    def __init__(self, folder, encoder, edges):
         path = os.path.join(folder, EXAMPLE)
         if not os.path.isfile(path):
             raise RuntimeError(f"{folder} has no {EXAMPLE}")
@@ -85,6 +104,7 @@ class Kanaria:
         spec.loader.exec_module(self.example)
         self.models = Path(folder) / MODELS
         self.encoder = encoder
+        self.edges = edges
         made = self.example.session
         sessions = {}
 
@@ -98,7 +118,8 @@ class Kanaria:
         self.recognize(np.zeros(SAMPLE_RATE, dtype=np.int16), SAMPLE_RATE)
 
     def recognize(self, samples, rate):
-        return self.example.recognize(wave(samples, rate), self.models, self.encoder)
+        heard = wave(with_edges(samples, rate), rate, "FLOAT") if self.edges else wave(samples, rate)
+        return self.example.recognize(heard, self.models, self.encoder)
 
 
 def model_info():
@@ -151,11 +172,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True)
     parser.add_argument("--encoder", required=True, choices=["fp32", "q8"])
+    parser.add_argument("--edges", action="store_true")
     args = parser.parse_args()
 
     try:
         version = importlib.metadata.version("onnxruntime")
-        model = Kanaria(args.model, args.encoder)
+        model = Kanaria(args.model, args.encoder, args.edges)
     except Exception as error:
         traceback.print_exc()
         send({"type": "fatal", "error": {"code": "model_file", "option": None, "message": str(error)}})
