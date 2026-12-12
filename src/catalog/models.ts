@@ -29,7 +29,7 @@ export type AsrRuntime =
   | { runtime: 'adapter'; adapter: 'mlx-audio-asr'; instruction: string }
   | { runtime: 'adapter'; adapter: 'transformers-asr' | 'transformers-4-asr' | 'transformers-main-asr'; recipe: TransformersRecipe; precision: 'bf16' | 'fp16' | 'fp32'; instruction: string | null }
   | { runtime: 'adapter'; adapter: 'reazonspeech-k2' }
-  | { runtime: 'adapter'; adapter: 'kanaria'; encoder: 'fp32' | 'q8'; edges: boolean }
+  | { runtime: 'adapter'; adapter: 'kanaria'; engine: 'example' | 'parapper'; encoder: 'fp32' | 'q8'; edges: boolean; decoding: 'greedy' | 'beam' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'reazonspeech' | 'parakeet' | 'klab-asr' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'nemotron-streaming'; chunkMs: number }
   | { runtime: 'adapter'; adapter: 'vibevoice-asr'; seed: number }

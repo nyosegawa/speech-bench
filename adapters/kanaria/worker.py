@@ -1,7 +1,7 @@
 """Kanaria v1.0 as its model card's example, examples/v1_0/python/recognize.py, runs it, behind speech.cpp's worker
 protocol 3, so that the bench measures it the way it measures the other runtimes.
 
-usage: worker.py --model FOLDER --encoder fp32|q8 --edges none|parapper
+usage: worker.py --model FOLDER --encoder fp32|q8 --edges none|parapper --engine example|parapper --decoding greedy|beam
 
 FOLDER holds Parakeet-Inc/kanaria as its repository publishes it at one revision: the example under
 examples/v1_0/python/ and, under onnx/v1_0/, the encoder the example's --encoder names (encoder.onnx for fp32,
@@ -21,17 +21,31 @@ transcription, which Parakeet says the model needs and the example of v1.0 leave
 and the first and last 10 ms of the audio faded linearly in and out, in float32 (prepare_asr_input_audio() of
 crates/parapper-stt-engine/src/transcription/preprocess.rs at Parapper-ASR's commit 88f91f47), at the request's rate,
 in a WAVE file of float32 samples.
+
+With --engine parapper the example is not run: each utterance goes to Parapper's own engine, through
+parapper/, which runs Parapper's offline file transcription at that commit (its OfflineTranscriptionService, which
+adds the silence and fades itself) over the engine Parapper builds for Kanaria, the INT8 encoder on four threads, the
+decoder and joiner on one, and the decoding the app's Fast mode (greedy) or Accurate mode (beam) runs. It takes
+--encoder q8 and --edges parapper alone, which are what it runs. The worker builds parapper/ with cargo on its first
+start into the adapter's environment, lays the folder's onnx/v1_0/ out as Parapper downloads Kanaria, and starts it
+with the ONNX Runtime library of the environment's onnxruntime, the release Parapper's macOS app bundles. The audio
+reaches it as float32 at 16 kHz, resampled as the example resamples. Parapper refuses an utterance over 30 s.
 """
 
 import argparse
 import base64
+import glob
 import importlib.metadata
 import importlib.util
 import io
 import json
 import os
+import struct
+import subprocess
 import sys
+import tempfile
 import traceback
+from math import gcd
 from pathlib import Path
 
 # The protocol keeps the stdout the bench gave; descriptor 1 then writes to stderr, so whatever a package prints
@@ -43,6 +57,7 @@ sys.stdout = sys.stderr
 
 import numpy as np  # noqa: E402
 import soundfile  # noqa: E402
+from scipy.signal import resample_poly  # noqa: E402
 
 # The options of speech.cpp's vocabulary, of which this adapter takes those in TRANSCRIBE besides `type`, `id` and
 # `sample_rate`.
@@ -122,6 +137,42 @@ class Kanaria:
         return self.example.recognize(heard, self.models, self.encoder)
 
 
+class Parapper:
+    """Parapper's engine in parapper/'s executable, which answers one JSON line for each utterance it is sent."""
+
+    def __init__(self, folder, decoding):
+        here = os.path.dirname(os.path.abspath(__file__))
+        target = os.path.join(sys.prefix, "parapper-target")
+        subprocess.run(["cargo", "build", "--release", "--locked", "--quiet", "--target-dir", target], cwd=os.path.join(here, "parapper"),
+                       check=True, stdout=sys.stderr)
+        models = Path(folder) / MODELS
+        self.layout = tempfile.TemporaryDirectory()
+        os.mkdir(os.path.join(self.layout.name, "onnx"))
+        for name in ("encoder.q8.onnx", "decoder.onnx", "joiner.onnx"):
+            os.symlink(models / name, os.path.join(self.layout.name, "onnx", name))
+        os.symlink(models / "tokens.txt", os.path.join(self.layout.name, "tokens.txt"))
+        capi = os.path.join(os.path.dirname(importlib.util.find_spec("onnxruntime").origin), "capi")
+        library = sorted(glob.glob(os.path.join(capi, "libonnxruntime.*dylib")) + glob.glob(os.path.join(capi, "libonnxruntime.so*")))
+        if not library:
+            raise RuntimeError(f"{capi} holds no ONNX Runtime library")
+        self.process = subprocess.Popen([os.path.join(target, "release", "kanaria-parapper"), library[0], self.layout.name, "4", decoding],
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        if json.loads(self.process.stdout.readline() or "{}").get("ready") is not True:
+            raise RuntimeError("Parapper's engine did not start; its log is above")
+
+    def recognize(self, samples, rate):
+        audio = samples.astype(np.float32) / np.float32(32768)
+        if rate != SAMPLE_RATE:
+            divisor = gcd(rate, SAMPLE_RATE)
+            audio = resample_poly(audio, SAMPLE_RATE // divisor, rate // divisor).astype(np.float32)
+        self.process.stdin.write(struct.pack("<I", audio.size) + audio.tobytes())
+        self.process.stdin.flush()
+        answer = json.loads(self.process.stdout.readline() or '{"error": "Parapper\'s engine ended"}')
+        if "error" in answer:
+            raise RequestError("out_of_range" if "exceeds" in answer["error"] else "internal", None, answer["error"])
+        return answer["text"]
+
+
 def model_info():
     return {
         "architecture": "kanaria",
@@ -173,11 +224,17 @@ def main():
     parser.add_argument("--model", required=True)
     parser.add_argument("--encoder", required=True, choices=["fp32", "q8"])
     parser.add_argument("--edges", required=True, choices=["none", "parapper"])
+    parser.add_argument("--engine", required=True, choices=["example", "parapper"])
+    parser.add_argument("--decoding", required=True, choices=["greedy", "beam"])
     args = parser.parse_args()
+    if args.engine == "parapper" and (args.encoder, args.edges) != ("q8", "parapper"):
+        parser.error("Parapper's engine runs --encoder q8 --edges parapper alone")
+    if args.engine == "example" and args.decoding != "greedy":
+        parser.error("the example decodes greedily alone")
 
     try:
         version = importlib.metadata.version("onnxruntime")
-        model = Kanaria(args.model, args.encoder, args.edges == "parapper")
+        model = Parapper(args.model, args.decoding) if args.engine == "parapper" else Kanaria(args.model, args.encoder, args.edges == "parapper")
     except Exception as error:
         traceback.print_exc()
         send({"type": "fatal", "error": {"code": "model_file", "option": None, "message": str(error)}})
