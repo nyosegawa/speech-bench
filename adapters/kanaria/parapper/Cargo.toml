@@ -1,0 +1,15 @@
+[package]
+name = "kanaria-parapper"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1.0"
+# Parakeet's Parapper at the commit speech.cpp's reference/kanaria pins: its offline transcription and the engine it
+# builds for Kanaria, with ONNX Runtime loaded from the library given on the command line.
+parapper-models = { git = "https://github.com/Parakeet-Inc/Parapper-ASR", rev = "88f91f47b455d60bb4bba8e6362e25aaa4324c65", default-features = false, features = ["asr-ort"] }
+parapper-stt-engine = { git = "https://github.com/Parakeet-Inc/Parapper-ASR", rev = "88f91f47b455d60bb4bba8e6362e25aaa4324c65" }
+# The release of the ort crate parapper-models pins.
+ort = { version = "=2.0.0-rc.12", features = ["load-dynamic"] }
+serde_json = "1.0"
