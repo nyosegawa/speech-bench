@@ -125,7 +125,7 @@ export function adapterAsr(model: Extract<AsrModel, { runtime: 'adapter' }>, fil
       // The example runs the encoder on four threads, and the decoder and the joiner on one.
       return {
         adapter: KANARIA_ADAPTER,
-        args: ['--model', commonFolder(files), '--encoder', model.encoder, ...(model.edges ? ['--edges'] : [])],
+        args: ['--model', commonFolder(files), '--encoder', model.encoder, '--edges', model.edges ? 'parapper' : 'none'],
         loadOptions: { device: 'cpu', precision: model.encoder, threads: '4', ...(model.edges ? { edges: 'parapper' } : {}) }
       }
     case 'nemo-asr': {

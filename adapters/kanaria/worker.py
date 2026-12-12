@@ -1,7 +1,7 @@
 """Kanaria v1.0 as its model card's example, examples/v1_0/python/recognize.py, runs it, behind speech.cpp's worker
 protocol 3, so that the bench measures it the way it measures the other runtimes.
 
-usage: worker.py --model FOLDER --encoder fp32|q8 [--edges]
+usage: worker.py --model FOLDER --encoder fp32|q8 --edges none|parapper
 
 FOLDER holds Parakeet-Inc/kanaria as its repository publishes it at one revision: the example under
 examples/v1_0/python/ and, under onnx/v1_0/, the encoder the example's --encoder names (encoder.onnx for fp32,
@@ -16,7 +16,7 @@ A recognition request is its audio in `chunk` messages of base64 16-bit PCM numb
 as a 16-bit WAVE file in memory at the request's rate, which the example reads and resamples to 16 kHz as it reads a
 file. The example refuses an utterance outside 0.09 to 60 s, and the request then fails with its message.
 
-With --edges the example hears each utterance as Parakeet's Parapper (MIT) gives it to Kanaria in its offline
+With --edges parapper the example hears each utterance as Parakeet's Parapper (MIT) gives it to Kanaria in its offline
 transcription, which Parakeet says the model needs and the example of v1.0 leaves out: 320 ms of zeros on either side
 and the first and last 10 ms of the audio faded linearly in and out, in float32 (prepare_asr_input_audio() of
 crates/parapper-stt-engine/src/transcription/preprocess.rs at Parapper-ASR's commit 88f91f47), at the request's rate,
@@ -172,12 +172,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True)
     parser.add_argument("--encoder", required=True, choices=["fp32", "q8"])
-    parser.add_argument("--edges", action="store_true")
+    parser.add_argument("--edges", required=True, choices=["none", "parapper"])
     args = parser.parse_args()
 
     try:
         version = importlib.metadata.version("onnxruntime")
-        model = Kanaria(args.model, args.encoder, args.edges)
+        model = Kanaria(args.model, args.encoder, args.edges == "parapper")
     except Exception as error:
         traceback.print_exc()
         send({"type": "fatal", "error": {"code": "model_file", "option": None, "message": str(error)}})
