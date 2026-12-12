@@ -231,13 +231,21 @@ the character and the BPE vocabularies) in transformers 4.57 through `adapters/t
 Transcribe 2.0 and 2.0 Nano, told the language in verbatim mode, at a commit of transformers' main branch, since no
 release of transformers has their model yet, through `adapters/transformers-main-asr/`;
 `adapters/nemo-asr/` runs ReazonSpeech NeMo v2 through ReazonSpeech's package, parakeet-tdt_ctc-0.6b-ja and DeNA's dialogue
-fine-tune of it in NeMo, and Nemotron 3.5 ASR Streaming and DeNA's Japanese fine-tune of it through NeMo's cache-aware
+fine-tune of it and KLab-ASR v1.0 in NeMo, and Nemotron 3.5 ASR Streaming and DeNA's Japanese fine-tune of it through NeMo's cache-aware
 streaming script, at the chunk each card's command runs (1,120 and 560 ms);
 `adapters/reazonspeech-k2/` runs reazonspeech-k2-v2 through ReazonSpeech's package on one thread of the CPU, as the
-package runs it by default; and `adapters/vibevoice-asr/` runs VibeVoice-ASR-Streaming 7B in VibeVoice, its noise
+package runs it by default; `adapters/kanaria/` runs Kanaria v1.0 through its card's example, `recognize.py`, pinned
+with the model, in ONNX Runtime on the CPU, with the FP32 encoder under `kanaria-v1.0-official` and the INT8 one the
+card's command takes under `kanaria-v1.0-official-q8`; and `adapters/vibevoice-asr/` runs VibeVoice-ASR-Streaming 7B in VibeVoice, its noise
 seeded before each utterance. Cohere Transcribe 03-2026 is gated on Hugging Face: accept its terms there, then fetch it
 with `hf download CohereLabs/cohere-transcribe-03-2026`, and the bench takes it from Hugging Face's cache; Cohere
 Transcribe 2.0 is not gated.
+
+KLab-ASR v1.0 and Kanaria v1.0 also run in speech.cpp from its files, F16, Q8_0, Q6_K, Q5_K and Q4_K, under the ids
+ending in `-speech.cpp-<type>`. Kanaria decodes greedily there, as its card's example does, and under the ids ending in
+`-beam` with the beam search of Parakeet's Parapper, of the width its file holds, 4 (docs/adr/0020). speech.cpp reads
+them from 0.17.0 on, so a run names a local build of it (`SPEECH_BENCH_SPEECH_CPP`, docs/adr/0019) until the bench
+runs such a release by default.
 
 parakeet-tdt-0.6b-v3 and ReazonSpeech NeMo v2 also run in NVIDIA's NeMo-Speech.cpp, its `nemo-speech serve` asked
 as CrispASR is, with the utterance whole, batching off and the model's own text (docs/adr/0021). NVIDIA publishes
@@ -577,6 +585,9 @@ Every download is pinned by URL and sha256; a Hugging Face file by repository, r
 | ReazonSpeech's CTC models, official | reazon-research's japanese-wav2vec2-base-rs35kh, japanese-wav2vec2-large-rs35kh, japanese-hubert-base-k2-rs35kh, japanese-zipformer-base-k2-rs35kh and the last two's `-bpe` models, at the revisions `src/catalog/official-asr.ts` pins, in transformers 4.57.6 with the packages of `adapters/transformers-4-asr/uv.lock` |
 | ReazonSpeech NeMo v2 and parakeet-tdt_ctc-0.6b-ja, official | reazon-research/reazonspeech-nemo-v2 at 33693408 through reazonspeech-nemo-asr at 2d4d4762, and nvidia/parakeet-tdt_ctc-0.6b-ja at 44edb27e, in NeMo 3.0.0 with the packages of `adapters/nemo-asr/uv.lock` |
 | DeNA's dialogue fine-tunes and Nemotron 3.5 ASR Streaming, official | dena-ai/parakeet-tdt_ctc-0.6b-ja-dialogue at 839ce250, nvidia/nemotron-3.5-asr-streaming-0.6b at ea30d66d and dena-ai/nemotron-3.5-asr-streaming-0.6b-ja-dialogue at 066a0579, in the same NeMo |
+| KLab-ASR v1.0, official | TUT-SLP-lab/KLab-ASR-v1.0 at 558b8782, in the same NeMo |
+| Kanaria v1.0, official | Parakeet-Inc/kanaria at fcacf1ed (its tag v1.0), through its `examples/v1_0/python/recognize.py`, in ONNX Runtime 1.24.4 with kaldi-native-fbank 1.23.0, as the example's requirements pin them, and the packages of `adapters/kanaria/uv.lock` |
+| KLab-ASR v1.0 and Kanaria v1.0 in speech.cpp | sakasegawa/KLab-ASR-v1.0-GGUF at 103eb276 and sakasegawa/kanaria-GGUF at 45114f2b, one file of each weight type, which speech.cpp 0.17.0 reads |
 | reazonspeech-k2-v2, official | reazon-research/reazonspeech-k2-v2 at 291488c8, in reazonspeech-k2-asr at 2d4d4762 with sherpa-onnx 2.0.1 and the packages of `adapters/reazonspeech-k2/uv.lock` |
 | VibeVoice-ASR-Streaming 7B, official | microsoft/VibeVoice-ASR-Streaming-7B at 60d858b5, in VibeVoice at 16fb2cb1 with transformers 4.57.6 and the packages of `adapters/vibevoice-asr/uv.lock` |
 | Fish Audio Drama 3, official | fishaudio/drama-3 at e0a9218a, in fish-speech at 54156693 with the packages of `adapters/drama3/uv.lock` |

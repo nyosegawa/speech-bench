@@ -9,6 +9,11 @@ default. The worker's `ready` must offer the entry's decoding among the choices 
 the run stops before an utterance is measured; v0.7.1 offers none, so the greedy entry runs in a local build of main
 (docs/adr/0019).
 
+Kanaria's files offer greedy decoding, the default, and beam search, and each file is measured in both, under entries
+whose ids end in `-speech.cpp-<type>` and `-speech.cpp-<type>-beam`. Both entries name their decoding on every
+`transcribe`, since speech.cpp reads Kanaria's files from a release that offers both, so that neither depends on which
+decoding the file makes the default.
+
 ## Rejected
 
 - **A `--decoding` flag on `asr`.** The result would need the option in its form and the report and every page a
