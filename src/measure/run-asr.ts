@@ -159,7 +159,7 @@ export async function prepareAsr(model: AsrModel, files: readonly string[], setu
   if (model.runtime === 'adapter') {
     const { adapter, args, loadOptions } = adapterAsr(model, files)
     syncAdapter(adapter)
-    const engine = new WorkerAsr(adapterCommand(adapter, model.id, args), { ...model, decoding: null })
+    const engine = new WorkerAsr(adapterCommand(adapter, model.id, args), { ...model, options: {} })
     return { engine, runtime: releaseOf({ id: adapter.id, version: adapterVersion(adapter) }), loadOptions }
   }
   if (model.runtime === 'nemo-speech.cpp' && model.family === 'salm') {
@@ -174,7 +174,8 @@ export async function prepareAsr(model: AsrModel, files: readonly string[], setu
   if (!gguf || files.length !== 1) throw new Error(`${model.id} is one GGUF file in ${model.runtime}`)
   if (model.runtime === 'speech.cpp') {
     const { executable, runtime } = await ensureSpeechCpp(setup.speechCpp)
-    return { engine: new WorkerAsr(speechWorkerCommand(model.id, executable, gguf, device, null), model), runtime, loadOptions: options }
+    const requested = Object.fromEntries(Object.entries(model.options).map(([name, value]) => [name, String(value)]))
+    return { engine: new WorkerAsr(speechWorkerCommand(model.id, executable, gguf, device, null), model), runtime, loadOptions: { ...options, ...requested } }
   }
   if (model.runtime === 'nemo-speech.cpp') {
     const engine = new NemoSpeechAsr(await ensureRuntime(NEMO_SPEECH_CPP), model, gguf, nemoSpeechDevice(device))

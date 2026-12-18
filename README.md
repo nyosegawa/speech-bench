@@ -215,7 +215,8 @@ speech.cpp's worker is reached through its worker protocol 3 or 4 (docs/adr/0008
 16-bit samples the servers are sent as a WAVE file, then a request for its text, and the wait runs from the first
 chunk to the text. ReazonSpeech NeMo v2 decodes with its checkpoint's beam search, and
 `reazonspeech-nemo-v2-greedy-speech.cpp` asks every request for greedy decoding, which speech.cpp v0.8.0 and later
-offer (docs/adr/0020); a worker whose model does not offer it stops the run before it measures.
+offer (docs/adr/0020). An entry sets the request options it names on every request, and a worker whose model does not
+take one of them, or not the value it is given, stops the run before it measures.
 
 `qwen3-asr-0.6b-official` and `qwen3-asr-1.7b-official` run Qwen3-ASR in its official code, from the checkpoints
 speech.cpp converts, in an adapter that speaks the same protocol (docs/adr/0012): transformers' model in BF16 with
@@ -246,6 +247,12 @@ ending in `-speech.cpp-<type>`. Kanaria decodes greedily there, as its card's ex
 `-beam` with the beam search of Parakeet's Parapper, of the width its file holds, 4 (docs/adr/0020). speech.cpp reads
 them from 0.17.0 on, so a run names a local build of it (`SPEECH_BENCH_SPEECH_CPP`, docs/adr/0019) until the bench
 runs such a release by default.
+
+Haas-ja-v1.5 runs in speech.cpp from its files of the same five types, under `haas-ja-v1.5-speech.cpp-<type>`, which
+writes the verbatim transcript of the whole utterance, its default; under the ids ending in `-intended`, which ask for
+its intended transcript, without fillers and restarts; and under those ending in `-stream-160ms`, which stream each
+utterance in chunks of 160 ms with 640 ms of right context, Haas-ASR's default window. Its files are not published
+yet, so a run takes each from a local path (`--model-file`) and a local build of speech.cpp at 0a21657 or later.
 
 parakeet-tdt-0.6b-v3 and ReazonSpeech NeMo v2 also run in NVIDIA's NeMo-Speech.cpp, its `nemo-speech serve` asked
 as CrispASR is, with the utterance whole, batching off and the model's own text (docs/adr/0021). NVIDIA publishes
@@ -588,6 +595,7 @@ Every download is pinned by URL and sha256; a Hugging Face file by repository, r
 | KLab-ASR v1.0, official | TUT-SLP-lab/KLab-ASR-v1.0 at 558b8782, in the same NeMo |
 | Kanaria v1.0, official | Parakeet-Inc/kanaria at fcacf1ed (its tag v1.0), through its `examples/v1_0/python/recognize.py`, in ONNX Runtime 1.24.4 with kaldi-native-fbank 1.23.0, as the example's requirements pin them, and the packages of `adapters/kanaria/uv.lock` |
 | KLab-ASR v1.0 and Kanaria v1.0 in speech.cpp | sakasegawa/KLab-ASR-v1.0-GGUF at 103eb276 and sakasegawa/kanaria-GGUF at 45114f2b, one file of each weight type, which speech.cpp 0.17.0 reads |
+| Haas-ja-v1.5 in speech.cpp | files of each weight type that speech.cpp at 0a21657 quantizes from its F32 file, pinned by size and sha256 for sakasegawa/Haas-ja-v1.5-GGUF before they are published there |
 | reazonspeech-k2-v2, official | reazon-research/reazonspeech-k2-v2 at 291488c8, in reazonspeech-k2-asr at 2d4d4762 with sherpa-onnx 2.0.1 and the packages of `adapters/reazonspeech-k2/uv.lock` |
 | VibeVoice-ASR-Streaming 7B, official | microsoft/VibeVoice-ASR-Streaming-7B at 60d858b5, in VibeVoice at 16fb2cb1 with transformers 4.57.6 and the packages of `adapters/vibevoice-asr/uv.lock` |
 | Fish Audio Drama 3, official | fishaudio/drama-3 at e0a9218a, in fish-speech at 54156693 with the packages of `adapters/drama3/uv.lock` |
@@ -650,7 +658,7 @@ version, the run's commit and the run, and the report writes its runtime as
 that a file speech.cpp makes for its next release, such as a weight type it quantizes or a file of a new layout, is
 measured before it is on Hugging Face and compared with the published one (docs/adr/0023). `--model-sha256` names the
 file by its sha256, which the bench checks before every run that uses it. The rest of the model stays as it is: its
-runtime, its decoding or steps and its languages. A result records the file's name, size and sha256 as a local file,
+runtime, its request options or steps and its languages. A result records the file's name, size and sha256 as a local file,
 and the run is kept under an id and label of its own that carry the start of the sha256, such as
 `local Qwen3-ASR-1.7B-Q6_K.gguf (sha256 3c5d2a8e41f0) as qwen3-asr-1.7b-speech.cpp`, so that it is never taken for a
 run of the published file, nor for one of a file made again under the same name.
