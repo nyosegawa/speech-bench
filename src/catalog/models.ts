@@ -257,10 +257,9 @@ const KANARIA_SPEECH_CPP_FILES: readonly (readonly [string, string, number, stri
 ]
 
 /**
- * Haas-ja-v1.5 in speech.cpp, in each type of speech.cpp's files. The files are not published yet: the revision is a
- * placeholder, and a run takes each file from a local path named by its sha256.
+ * Haas-ja-v1.5 in speech.cpp, in each type of speech.cpp's files.
  */
-const HAAS_JA_V1_5_SPEECH_CPP = ['sakasegawa/Haas-ja-v1.5-GGUF', '0000000000000000000000000000000000000000'] as const
+const HAAS_JA_V1_5_SPEECH_CPP = ['sakasegawa/Haas-ja-v1.5-GGUF', '49b03ef0ac04da29405bbab3d19248ffc8a51acf'] as const
 const HAAS_JA_V1_5_SPEECH_CPP_FILES: readonly (readonly [string, string, number, string])[] = [
   ['F16', 'Haas-629M-ja-v1.5-F16.gguf', 1_260_588_160, 'e3adf01d1a4619926c7c6c05f0dcee2d8eed9019a18b732becb9033784c33661'],
   ['Q8_0', 'Haas-629M-ja-v1.5-Q8_0.gguf', 683_840_800, '33e969d6609e7f511b2bdadbbe32630ce86ec68f179c9d8ee51639d07aea294b'],
