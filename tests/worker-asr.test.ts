@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { AsrModel } from '../src/catalog/models.ts'
+import type { AsrModel, SpeechCppOptions } from '../src/catalog/models.ts'
 import { encodeWav16, type Pcm } from '../src/core/wav.ts'
 import { WorkerAsr } from '../src/engines/worker-asr.ts'
 
@@ -17,14 +17,14 @@ describe('WorkerAsr', () => {
     fs.rmSync(data, { recursive: true, force: true })
   })
 
-  const fakeRecognizer = (steers: boolean, languageHint: AsrModel['languageHint'], decoding: 'greedy' | null = null, offered = ''): WorkerAsr => new WorkerAsr(
+  const fakeRecognizer = (steers: boolean, languageHint: AsrModel['languageHint'], options: SpeechCppOptions = {}, offered = ''): WorkerAsr => new WorkerAsr(
     {
       name: 'fake',
       executable: process.execPath,
       args: [path.join(import.meta.dirname, 'fixtures', 'fake-recognizer.mjs')],
       env: { FAKE_WORKER_STEERS: String(steers), FAKE_WORKER_DECODINGS: offered }
     },
-    { id: 'fake', languageHint, decoding }
+    { id: 'fake', languageHint, options }
   )
 
   /** 2.5 s at 8 kHz whose first 16-bit sample is `first`, which picks how the fake answers. */
@@ -71,22 +71,35 @@ describe('WorkerAsr', () => {
     }
   })
 
-  it('sets the decoding the catalog names on every request, and none for the model\'s default', async () => {
-    await withWorker(fakeRecognizer(false, 'none', 'greedy', 'beam,greedy'), async (worker) => {
-      expect((await worker.transcribe(utterance(0), 'ja-JP')).text).toMatch(/, decoded greedy$/)
+  it('sets the request options the catalog names on every request, and none for the model\'s defaults', async () => {
+    await withWorker(fakeRecognizer(false, 'none', { decoding: 'greedy', chunk_size_ms: 160 }, 'beam,greedy'), async (worker) => {
+      expect((await worker.transcribe(utterance(0), 'ja-JP')).text).toMatch(/last -?\d+, chunk_size_ms 160, decoding greedy$/)
     })
-    await withWorker(fakeRecognizer(false, 'none', null, 'beam,greedy'), async (worker) => {
-      expect((await worker.transcribe(utterance(0), 'ja-JP')).text).not.toMatch(/decoded/)
+    await withWorker(fakeRecognizer(false, 'none', {}, 'beam,greedy'), async (worker) => {
+      expect((await worker.transcribe(utterance(0), 'ja-JP')).text).toMatch(/last -?\d+$/)
     })
   })
 
-  it('refuses a model file that does not offer the decoding the catalog names, before an utterance is measured', async () => {
-    const worker = fakeRecognizer(false, 'none', 'greedy')
-    try {
-      await expect(worker.start()).rejects.toThrow(/does not offer for its model file/)
-    } finally {
-      await worker.stop()
+  it('refuses a model file without an option the catalog sets, or without its value among the choices, before an utterance is measured', async () => {
+    const cases: [SpeechCppOptions, string, RegExp][] = [
+      [{ decoding: 'greedy' }, '', /it takes no option decoding/],
+      [{ decoding: 'greedy' }, 'beam', /its option decoding is one of beam/],
+      [{ transcript_mode: 'intended' }, 'beam,greedy', /it takes no option transcript_mode/]
+    ]
+    for (const [options, offered, why] of cases) {
+      const worker = fakeRecognizer(false, 'none', options, offered)
+      try {
+        await expect(worker.start()).rejects.toThrow(why)
+      } finally {
+        await worker.stop()
+      }
     }
+  })
+
+  it('leaves the range of a number to the worker, which refuses the request', async () => {
+    await withWorker(fakeRecognizer(false, 'none', { chunk_size_ms: 40 }), async (worker) => {
+      await expect(worker.transcribe(utterance(0), 'ja-JP')).rejects.toThrow('out_of_range (chunk_size_ms)')
+    })
   })
 
   it('keeps the text of a recognition that stopped at the most tokens the model writes', async () => {

@@ -8,9 +8,9 @@ import { tagCovers } from '../core/language.ts'
 /**
  * Where a model runs: llama-server with the language model and its audio projector, CrispASR with one GGUF and
  * the backend it loads as, which CrispASR's /health reports, speech.cpp's worker with the model's one GGUF file,
- * its audio encoder inside, in the layout speech.cpp v0.7.0 reads, and the decoding every request asks for, or null
- * for the model's default, NeMo-Speech.cpp's server with the GGUF files its converter made, a FastConformer model's one
- * file in its release or a speech-LLM's decoder and encoder in the build that has SALM, or an adapter of the model's
+ * its audio encoder inside, in the layout speech.cpp v0.7.0 reads, and the request options every request sets, such as
+ * its decoding, none for the model's defaults, NeMo-Speech.cpp's server with the GGUF files its converter made, a
+ * FastConformer model's one file in its release or a speech-LLM's decoder and encoder in the build that has SALM, or an adapter of the model's
  * official implementation with the checkpoint as it is published or of mlx-audio with an MLX conversion. A speech-LLM
  * is told `instruction` with every utterance. The transformers adapter runs a model with the code of its card that
  * `recipe` names, in the dtype the card loads it in on CUDA, in the current transformers, in 4.57 or at a commit of its main branch; the NeMo adapter runs ReazonSpeech's model through its
@@ -22,7 +22,7 @@ import { tagCovers } from '../core/language.ts'
 export type AsrRuntime =
   | { runtime: 'llama-server' }
   | { runtime: 'crispasr'; backend: string }
-  | { runtime: 'speech.cpp'; decoding: 'greedy' | 'beam' | null }
+  | { runtime: 'speech.cpp'; options: SpeechCppOptions }
   | { runtime: 'nemo-speech.cpp'; family: 'fastconformer' }
   | { runtime: 'nemo-speech.cpp'; family: 'salm'; instruction: string }
   | { runtime: 'adapter'; adapter: 'qwen3-asr' }
@@ -33,6 +33,9 @@ export type AsrRuntime =
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'reazonspeech' | 'parakeet' | 'klab-asr' }
   | { runtime: 'adapter'; adapter: 'nemo-asr'; family: 'nemotron-streaming'; chunkMs: number }
   | { runtime: 'adapter'; adapter: 'vibevoice-asr'; seed: number }
+
+/** Request options of speech.cpp's worker by their names, each a string or a number as the option's type is. */
+export type SpeechCppOptions = Readonly<Record<string, string | number>>
 
 /** The code of a model card that the transformers adapter runs, as its worker names it. */
 export type TransformersRecipe = 'reazonspeech-ctc' | 'whisper' | 'moonshine' | 'granite-speech' | 'cohere-asr' | 'cohere-asr-v2' | 'voxtral-realtime'
@@ -254,6 +257,29 @@ const KANARIA_SPEECH_CPP_FILES: readonly (readonly [string, string, number, stri
 ]
 
 /**
+ * Haas-ja-v1.5 in speech.cpp, in each type of speech.cpp's files.
+ */
+const HAAS_JA_V1_5_SPEECH_CPP = ['sakasegawa/Haas-ja-v1.5-GGUF', '49b03ef0ac04da29405bbab3d19248ffc8a51acf'] as const
+const HAAS_JA_V1_5_SPEECH_CPP_FILES: readonly (readonly [string, string, number, string])[] = [
+  ['F16', 'Haas-629M-ja-v1.5-F16.gguf', 1_260_588_160, 'e3adf01d1a4619926c7c6c05f0dcee2d8eed9019a18b732becb9033784c33661'],
+  ['Q8_0', 'Haas-629M-ja-v1.5-Q8_0.gguf', 683_840_800, '33e969d6609e7f511b2bdadbbe32630ce86ec68f179c9d8ee51639d07aea294b'],
+  ['Q6_K', 'Haas-629M-ja-v1.5-Q6_K.gguf', 536_358_176, '46d3563d5903d2fde20454fd3d61c630a9a45c5e682636fd55738da96c2dfca2'],
+  ['Q5_K', 'Haas-629M-ja-v1.5-Q5_K.gguf', 455_480_608, 'dcf8e22a351ea156bb48109c22c36e8f1b8c35c5669c5a3841679286b47e457d'],
+  ['Q4_K', 'Haas-629M-ja-v1.5-Q4_K.gguf', 379_360_544, '7b3070e07c37450d1d66a9bf90d7edb7d753e653aa2f40038f57bb9fed594daf']
+]
+
+/**
+ * Haas-ja-v1.5's ways of writing and hearing, by the suffix of an entry's id: its default, the verbatim transcript of
+ * the whole utterance; the intended transcript, without fillers and restarts; and the utterance streamed in chunks of
+ * 160 ms, each decoded once 640 ms of audio after it has arrived, Haas-ASR's default window of 0.80 s.
+ */
+const HAAS_JA_V1_5_REQUESTS: readonly { suffix: string; label: string; options: SpeechCppOptions }[] = [
+  { suffix: '', label: '', options: {} },
+  { suffix: '-intended', label: ', intended', options: { transcript_mode: 'intended' } },
+  { suffix: '-stream-160ms', label: ', streamed in 160 ms chunks with 640 ms of right context', options: { chunk_size_ms: 160, right_context_ms: 640 } }
+]
+
+/**
  * Nemotron 3.5 Transcribe in NeMo-Speech.cpp and in mlx-audio, told one of its instructions, the card's under the plain
  * ids and the runtimes' own under ids that say so.
  */
@@ -341,7 +367,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'qwen3-asr-1.7b-speech.cpp',
     label: 'Qwen3-ASR 1.7B, speech.cpp Q8_0',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/Qwen3-ASR-1.7B-GGUF', '75edaf1dd34c60409d3190dbcb36dbec70cad5ea', 'Qwen3-ASR-1.7B-Q8_0.gguf', 2_176_109_216, '5f219b78a1d9c3b9e97da27708b36f8a0bc1bfc1650b541c0a6dbaf87c9a62d0')],
     languages: QWEN3_ASR_LANGUAGES,
     languageHint: 'optional',
@@ -351,7 +377,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'qwen3-asr-0.6b-speech.cpp',
     label: 'Qwen3-ASR 0.6B, speech.cpp Q8_0',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/Qwen3-ASR-0.6B-GGUF', 'f397b129caf08f201f79e67bbfafd1c6b59aeb05', 'Qwen3-ASR-0.6B-Q8_0.gguf', 841_502_336, '416e10c15b4a3d9002bd337d18fc450233fdf68502b6e10d1379d2789838afd0')],
     languages: QWEN3_ASR_LANGUAGES,
     languageHint: 'optional',
@@ -361,7 +387,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'parakeet-tdt-0.6b-v3-speech.cpp',
     label: 'parakeet-tdt-0.6b-v3, speech.cpp F16',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/parakeet-tdt-0.6b-v3-GGUF', '304eaf83fc16e3087425b61b6652c4eafe003dc4', 'parakeet-tdt-0.6B-v3-F16.gguf', 1_255_370_688, '7b74de31ac48427934104f0d074613f8d759d7d108777c114476346789d94426')],
     languages: PARAKEET_V3_LANGUAGES,
     languageHint: 'none',
@@ -371,7 +397,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'parakeet-tdt_ctc-0.6b-ja-speech.cpp',
     label: 'parakeet-tdt_ctc-0.6b-ja, speech.cpp F16',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/parakeet-tdt_ctc-0.6b-ja-GGUF', '48060c6e292b01c84edac8988db0163fd41d3fe2', 'parakeet-tdt_ctc-0.6B-ja-F16.gguf', 1_240_656_832, '71ddc10381a9d3b59e18fbc51422059293f1268676b1ca62adb45b791df05497')],
     languages: ['ja'],
     languageHint: 'none',
@@ -381,7 +407,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'reazonspeech-nemo-v2-speech.cpp',
     label: 'ReazonSpeech NeMo v2, speech.cpp F16',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [REAZONSPEECH_SPEECH_CPP],
     languages: ['ja'],
     languageHint: 'none',
@@ -391,7 +417,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'reazonspeech-nemo-v2-greedy-speech.cpp',
     label: 'ReazonSpeech NeMo v2, speech.cpp F16, greedy',
     runtime: 'speech.cpp',
-    decoding: 'greedy',
+    options: { decoding: 'greedy' },
     files: [REAZONSPEECH_SPEECH_CPP],
     languages: ['ja'],
     languageHint: 'none',
@@ -403,7 +429,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'reazonspeech-nemo-v2-speech.cpp-q8_0',
     label: 'ReazonSpeech NeMo v2, speech.cpp Q8_0',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/reazonspeech-nemo-v2-GGUF', 'ed04d9ee2cd156414982a7c0f6123c6fd1093904', 'reazonspeech-nemo-619M-v2-Q8_0.gguf', 660_910_656, '944411cb740938f858c939aa1d42f7eb4bb884fc350d9daae8b7e724853e54a3')],
     languages: ['ja'],
     languageHint: 'none',
@@ -413,7 +439,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'parakeet-tdt_ctc-0.6b-ja-speech.cpp-q8_0',
     label: 'parakeet-tdt_ctc-0.6b-ja, speech.cpp Q8_0',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/parakeet-tdt_ctc-0.6b-ja-GGUF', 'f7cb5387e1e76385456b7a792054565ecf177417', 'parakeet-tdt_ctc-0.6B-ja-Q8_0.gguf', 661_012_416, '6ff90c5240f0778dfb44816916eb3c8e634645e120170d6ae43c0f50a11d79d0')],
     languages: ['ja'],
     languageHint: 'none',
@@ -423,7 +449,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'haas-ja-v1.0-speech.cpp',
     label: 'Haas-ja-v1.0, speech.cpp Q8_0',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/Haas-ja-v1.0-GGUF', '6b965d5007ba780585de51549d57a8c1c0d67c7e', 'Haas-616M-ja-v1.0-Q8_0.gguf', 656_381_472, 'cd5f60b2f1c411404b83fca4a65e3ce30a26d9e951b6a346529e65f22758afeb')],
     languages: ['ja'],
     languageHint: 'none',
@@ -433,7 +459,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'parakeet-tdt_ctc-0.6b-ja-dialogue-speech.cpp',
     label: 'parakeet-tdt_ctc-0.6b-ja-dialogue, speech.cpp Q8_0',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/parakeet-tdt_ctc-0.6b-ja-dialogue-GGUF', '026fc899a018897d8968432cd031fc72a45a028a', 'parakeet-tdt_ctc-0.6B-ja-dialogue-Q8_0.gguf', 661_012_608, 'd0239343a9148010e54e55e24b703395a356a06d50980494b3f2d15ac26d3ab3')],
     languages: ['ja'],
     languageHint: 'none',
@@ -443,7 +469,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'haas-ja-v1.0-dialogue-speech.cpp',
     label: 'Haas-ja-v1.0-dialogue, speech.cpp Q8_0',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/Haas-ja-v1.0-dialogue-GGUF', '298ec26bf4276d3f53170b613b8d4016d398c097', 'Haas-616M-ja-dialogue-v1.0-Q8_0.gguf', 656_381_472, '6869ab9ecabf62709041282ddf4602531e16462f5377bb9ece1f5e01de4a0cdf')],
     languages: ['ja'],
     languageHint: 'none',
@@ -453,7 +479,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'nemotron-3.5-asr-streaming-0.6b-speech.cpp',
     label: 'Nemotron 3.5 ASR Streaming 0.6B, speech.cpp Q8_0, 1,120 ms chunks',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/nemotron-3.5-asr-streaming-0.6b-GGUF', 'fba60ac02d9d420f14b651516dab2eeb63100cf4', 'nemotron-3.5-asr-streaming-0.6B-Q8_0.gguf', 680_722_912, '31e92a211b3e7a2f13f050008472e756f15985fb2285adf6515b5d8b5c72a389')],
     languages: NEMOTRON_STREAMING_LANGUAGES,
     languageHint: 'optional',
@@ -463,7 +489,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: 'nemotron-3.5-asr-streaming-0.6b-ja-dialogue-speech.cpp',
     label: 'Nemotron 3.5 ASR Streaming 0.6B ja dialogue, speech.cpp Q8_0, 560 ms chunks',
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model('sakasegawa/nemotron-3.5-asr-streaming-0.6b-ja-dialogue-GGUF', '8c4b11da2b03f4fd84f9c0a0e5eacc8c8dc0c5f1', 'nemotron-3.5-asr-streaming-0.6B-ja-dialogue-Q8_0.gguf', 680_722_272, 'af6c77031f1ae5d8e46a931bf5b5df1c6cf933a514316d55e40e10d3ec10c587')],
     languages: ['ja'],
     languageHint: 'optional',
@@ -506,7 +532,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: `${id}-speech.cpp-${type.toLowerCase()}`,
     label: `${label}, speech.cpp ${type}`,
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model(gguf[0], gguf[1], file, bytes, sha256)],
     languages: COHERE_TRANSCRIBE_LANGUAGES,
     languageHint: 'optional',
@@ -516,7 +542,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: `klab-asr-v1.0-speech.cpp-${type.toLowerCase()}`,
     label: `KLab-ASR v1.0, speech.cpp ${type}`,
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model(KLAB_ASR_SPEECH_CPP[0], KLAB_ASR_SPEECH_CPP[1], file, bytes, sha256)],
     languages: ['ja'],
     languageHint: 'none',
@@ -526,8 +552,18 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: `kanaria-v1.0-speech.cpp-${type.toLowerCase()}${decoding === 'beam' ? '-beam' : ''}`,
     label: `Kanaria v1.0, speech.cpp ${type}${decoding === 'beam' ? ', beam search' : ''}`,
     runtime: 'speech.cpp',
-    decoding,
+    options: { decoding },
     files: [model(KANARIA_SPEECH_CPP[0], KANARIA_SPEECH_CPP[1], file, bytes, sha256)],
+    languages: ['ja'],
+    languageHint: 'none',
+    license: 'Apache-2.0'
+  }))),
+  ...HAAS_JA_V1_5_SPEECH_CPP_FILES.flatMap(([type, file, bytes, sha256]) => HAAS_JA_V1_5_REQUESTS.map(({ suffix, label, options }): AsrModel => ({
+    id: `haas-ja-v1.5-speech.cpp-${type.toLowerCase()}${suffix}`,
+    label: `Haas-ja-v1.5, speech.cpp ${type}${label}`,
+    runtime: 'speech.cpp',
+    options,
+    files: [model(HAAS_JA_V1_5_SPEECH_CPP[0], HAAS_JA_V1_5_SPEECH_CPP[1], file, bytes, sha256)],
     languages: ['ja'],
     languageHint: 'none',
     license: 'Apache-2.0'
@@ -536,7 +572,7 @@ export const ASR_MODELS: readonly AsrModel[] = [
     id: `nemotron-3.5-transcribe-30b-a4b-speech.cpp-${type.toLowerCase()}`,
     label: `Nemotron 3.5 Transcribe 30B-A4B, speech.cpp ${type}`,
     runtime: 'speech.cpp',
-    decoding: null,
+    options: {},
     files: [model(NEMOTRON_TRANSCRIBE_GGUF[0], NEMOTRON_TRANSCRIBE_GGUF[1], file, bytes, sha256)],
     languages: NEMOTRON_TRANSCRIBE_LANGUAGES,
     languageHint: 'none',

@@ -27,17 +27,23 @@ function languageSteers(model: Record<string, unknown>): boolean {
   return language.steers
 }
 
-/** The decodings the model offers as the choices of its `decoding` option, none for a model with one decoding. */
-function decodingChoices(model: Record<string, unknown>): unknown[] {
-  const decoding = declaredOption(model, 'decoding')
-  return decoding && Array.isArray(decoding.choices) ? decoding.choices : []
+/**
+ * Why the model's information does not take the request option `name` set to `value`: an option it does not declare,
+ * or a value outside the choices it declares for it; or null when it takes it. The worker checks the range of a number
+ * itself and refuses the first request with a value outside it.
+ */
+function refusal(model: Record<string, unknown>, name: string, value: string | number): string | null {
+  const option = declaredOption(model, name)
+  if (!option) return `it takes no option ${name}`
+  if (Array.isArray(option.choices) && !option.choices.includes(value)) return `its option ${name} is one of ${option.choices.join(', ')}`
+  return null
 }
 
 /**
  * What the engine needs of a model behind the protocol, in speech.cpp or an adapter: its id, whether it can be told
- * the language, and its decoding.
+ * the language, and the request options every request sets.
  */
-type WorkerModel = Pick<AsrModel, 'id' | 'languageHint'> & Pick<Extract<AsrModel, { runtime: 'speech.cpp' }>, 'decoding'>
+type WorkerModel = Pick<AsrModel, 'id' | 'languageHint'> & Pick<Extract<AsrModel, { runtime: 'speech.cpp' }>, 'options'>
 
 /**
  * A speech recognition model behind speech.cpp's worker protocol 3 or 4. Each utterance is one request: its audio in
@@ -46,8 +52,8 @@ type WorkerModel = Pick<AsrModel, 'id' | 'languageHint'> & Pick<Extract<AsrModel
  * with the text and its stop, `error` or `cancelled`. The language goes to every model: it steers Qwen3-ASR, which
  * writes it into its prompt as the llama-server engine begins the answer, and a model that cannot be told it only
  * checks it against its languages. The wait runs from writing the first chunk, once the lines are made, to reading
- * the `end`, as a server's runs from sending a request that holds the whole utterance. A model the catalog gives a
- * decoding has it set on every `transcribe`; the others decode as the model does by default.
+ * the `end`, as a server's runs from sending a request that holds the whole utterance. The request options the catalog
+ * gives a model are set on every `transcribe`; the rest keep the model's defaults.
  */
 export class WorkerAsr implements AsrEngine {
   private readonly worker: WorkerProcess
@@ -67,7 +73,7 @@ export class WorkerAsr implements AsrEngine {
   }
 
   /**
-   * Starts the worker on a model that takes the language and the decoding as the catalog says, so that a request
+   * Starts the worker on a model that takes the language and the request options as the catalog says, so that a request
    * means what it says.
    */
   async start(): Promise<void> {
@@ -77,10 +83,11 @@ export class WorkerAsr implements AsrEngine {
     if (steers !== told) {
       throw new Error(`the model file of ${this.model.id} says that its language ${steers ? 'steers it' : 'is only checked'}, and the catalog says that it ${told ? 'can' : 'cannot'} be told the language; correct languageHint in src/catalog/models.ts`)
     }
-    const { decoding } = this.model
-    const choices = decodingChoices(model)
-    if (decoding !== null && !choices.includes(decoding)) {
-      throw new Error(`${this.model.id} decodes ${decoding}, which this speech.cpp does not offer for its model file (${choices.length === 0 ? 'it offers no choice of decoding' : `it offers ${choices.join(', ')}`}); run a speech.cpp that does, such as a local build of its main branch named by SPEECH_BENCH_SPEECH_CPP`)
+    for (const [name, value] of Object.entries(this.model.options)) {
+      const why = refusal(model, name, value)
+      if (why !== null) {
+        throw new Error(`${this.model.id} sets ${name} to ${JSON.stringify(value)}, which this speech.cpp does not offer for its model file (${why}); run a speech.cpp that does, such as a local build of its main branch named by SPEECH_BENCH_SPEECH_CPP`)
+      }
     }
   }
 
@@ -92,8 +99,7 @@ export class WorkerAsr implements AsrEngine {
     for (let offset = 0; offset < data.length; offset += chunkBytes) {
       lines.push(JSON.stringify({ type: 'chunk', id, seq: lines.length, pcm: data.subarray(offset, offset + chunkBytes).toString('base64') }))
     }
-    const decoding = this.model.decoding === null ? {} : { decoding: this.model.decoding }
-    lines.push(JSON.stringify({ type: 'transcribe', id, sample_rate: pcm.sampleRate, language: languageOf(locale), ...decoding }))
+    lines.push(JSON.stringify({ ...this.model.options, type: 'transcribe', id, sample_rate: pcm.sampleRate, language: languageOf(locale) }))
     const started = performance.now()
     return this.worker.request(id, lines, {
       partway: (message) => {
