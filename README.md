@@ -695,3 +695,22 @@ AGENTS.md holds the rules for changing the code.
 ## License
 
 MIT. The models and datasets have licenses of their own, which `node src/cli.ts models` lists.
+
+## Turn taking
+
+The standalone [MaAI VAP v3 adapter](adapters/maai-vap/measure.py) measures one prediction per 80 ms of aligned
+16 kHz stereo audio, with one speaker on each channel. Check out MaAI at `4d7077e01471329ef508ce8398ce210817b23149`.
+Use the local weights folder prepared by speech.cpp's `reference/maai-vap/pins.py ROOT MODEL --stream`. The adapter
+checks each file against [its pins](adapters/maai-vap/files.json) before measuring. Run from `adapters/maai-vap`.
+
+```sh
+uv run --locked python measure.py "$MAAI" "$ROOT" vap_v3_small_mc_jp_kyoto "$MAAI/example/wav_sample/jpn_mix_16k.wav" \
+  --seconds 266 --predictions "$ROOT/frames.jsonl"
+uv run --locked python score.py "$MAAI/example/wav_sample/jpn_mix_16k.wav" "$ROOT/frames.jsonl"
+```
+
+The CPU runs small and medium in float32 and medium+ with the 8-bit Nemotron graph. Large needs `--device cuda`.
+The first frame is timed separately. Percentiles cover subsequent frames. RTFx includes the first frame and excludes
+loading. The scorer also reads the JSON lines from `speech vap` for the same recording. It measures how well the other
+speaker's score before a pause predicts a change of speaker. The labels come from signal levels, so noise and speech
+leaking across channels can change them. This diagnostic uses no manually annotated test set.
